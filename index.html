@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>てんちょbiz v5</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --G:#06C755;--GD:#05A847;--GL:#E8FAF0;
+  --bg:#f0f0f0;--H:#00B900;
+  --tm:#1a1a1a;--mid:#555;--dim:#999;
+  --sh:0 1px 3px rgba(0,0,0,.12);
+  --red:#FF3B30;--org:#FF9500;--pur:#AF52DE;--gold:#FFB300;--blue:#185FA5;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans JP',sans-serif;background:#ddd;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:12px}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;box-shadow:0 24px 80px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.15);overflow:hidden;display:flex;flex-direction:column;position:relative}
+
+/* HDR */
+.hdr{background:var(--H);padding:10px 14px 8px;display:flex;align-items:center;gap:9px;flex-shrink:0}
+.hdr-av{width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.hdr-info{flex:1}
+.hdr-name{color:#fff;font-size:14px;font-weight:700}
+.hdr-st{color:rgba(255,255,255,.7);font-size:10px}
+.hdr-icons{display:flex;gap:12px}
+.hdr-icons span{color:#fff;font-size:17px;cursor:pointer;opacity:.9}
+
+/* TABS */
+.tabs{display:flex;background:#fff;border-bottom:1px solid #e0e0e0;flex-shrink:0}
+.tab{flex:1;padding:6px 1px;font-size:9px;font-weight:600;text-align:center;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;line-height:1.3;transition:all .15s}
+.tab.on{color:var(--G);border-color:var(--G)}
+
+/* ── DASHBOARD AREA (HOME) ── */
+.home-scroll{flex:1;overflow-y:auto;background:var(--bg);scrollbar-width:none}
+.home-scroll::-webkit-scrollbar{width:0}
+
+/* Task timeline */
+.section-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px}
+.section-title{font-size:11px;font-weight:700;color:var(--mid);display:flex;align-items:center;gap:5px}
+.section-more{font-size:10px;color:var(--G);cursor:pointer}
+.timeline-wrap{padding:0 12px 6px;display:flex;flex-direction:column;gap:6px}
+.tl-item{display:flex;gap:9px;align-items:flex-start}
+.tl-time-col{display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0}
+.tl-time{font-size:9px;font-weight:700;color:var(--mid);white-space:nowrap}
+.tl-line{flex:1;width:1px;background:#ddd;min-height:12px;margin-top:3px}
+.tl-dot{width:8px;height:8px;border-radius:50%;border:2px solid var(--G);background:#fff;margin-top:3px;flex-shrink:0}
+.tl-dot.done{background:var(--G)}
+.tl-dot.now{background:var(--G);box-shadow:0 0 0 3px rgba(6,199,85,.25)}
+.tl-dot.upcoming{border-color:#ddd}
+.tl-card{flex:1;background:#fff;border-radius:10px;padding:9px 11px;box-shadow:var(--sh);border-left:3px solid transparent;cursor:pointer;transition:box-shadow .15s}
+.tl-card:hover{box-shadow:0 3px 10px rgba(0,0,0,.1)}
+.tl-card.done{border-left-color:#ddd;opacity:.7}
+.tl-card.now{border-left-color:var(--G)}
+.tl-card.upcoming{border-left-color:#e0e0e0}
+.tl-card.urgent{border-left-color:var(--red)}
+.tl-card-title{font-size:12px;font-weight:600;color:var(--tm);margin-bottom:2px;display:flex;align-items:center;gap:5px}
+.tl-card-desc{font-size:10px;color:var(--mid);line-height:1.5}
+.tl-tag{font-size:9px;font-weight:600;padding:1px 6px;border-radius:4px;flex-shrink:0}
+.tag-now{background:#E8FAF0;color:#046c35}
+.tag-done{background:#f0f0f0;color:var(--dim)}
+.tag-urgent{background:#FFEEED;color:var(--red)}
+.tag-info{background:#EEF2FF;color:var(--blue)}
+
+/* Alert strip */
+.alert-strip{margin:6px 12px;border-radius:10px;padding:9px 12px;display:flex;align-items:flex-start;gap:9px;cursor:pointer}
+.alert-strip.red{background:#FFEEED;border:1px solid rgba(255,59,48,.25)}
+.alert-strip.amber{background:#FFF9F0;border:1px solid rgba(255,179,0,.25)}
+.alert-strip.blue{background:#EEF2FF;border:1px solid rgba(55,100,221,.2)}
+.alert-strip.green{background:var(--GL);border:1px solid rgba(6,199,85,.2)}
+.as-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.as-title{font-size:11px;font-weight:700;margin-bottom:2px}
+.as-body{font-size:10px;line-height:1.5}
+.alert-strip.red .as-title{color:var(--red)}
+.alert-strip.amber .as-title{color:#7a5500}
+.alert-strip.blue .as-title{color:var(--blue)}
+.alert-strip.green .as-title{color:#046c35}
+.alert-strip.red .as-body{color:#c0392b}
+.alert-strip.amber .as-body{color:#7a5500}
+.alert-strip.blue .as-body{color:var(--blue)}
+.alert-strip.green .as-body{color:#046c35}
+
+/* Sales goal */
+.sales-card{margin:6px 12px;background:#fff;border-radius:12px;padding:12px;box-shadow:var(--sh)}
+.sc-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sc-title{font-size:11px;font-weight:700;color:var(--mid);display:flex;align-items:center;gap:5px}
+.sc-pct{font-size:13px;font-weight:700;color:var(--G)}
+.sc-bar-wrap{background:#f0f0f0;border-radius:4px;height:7px;overflow:hidden;margin-bottom:8px}
+.sc-bar{height:100%;background:linear-gradient(90deg,var(--G),#00E676);border-radius:4px;transition:width .4s}
+.sc-nums{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-bottom:10px}
+.sc-time-list{display:flex;flex-direction:column;gap:4px}
+.sc-time-row{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid #f5f5f5}
+.sc-time-row:last-child{border-bottom:none}
+.sc-time-label{font-size:10px;color:var(--mid);width:48px;flex-shrink:0}
+.sc-time-bar-wrap{flex:1;background:#f0f0f0;border-radius:3px;height:5px;overflow:hidden}
+.sc-time-bar{height:100%;border-radius:3px;transition:width .4s}
+.sc-time-val{font-size:10px;font-weight:600;color:var(--tm);width:36px;text-align:right;flex-shrink:0}
+.sc-recommend{background:#FFF9F0;border-radius:9px;padding:9px 10px;margin-top:8px;border:1px solid rgba(255,179,0,.2)}
+.sc-rec-title{font-size:10px;font-weight:700;color:#7a5500;margin-bottom:5px}
+.sc-rec-items{display:flex;flex-direction:column;gap:4px}
+.sc-rec-item{font-size:11px;color:var(--tm);display:flex;align-items:center;gap:6px}
+.sc-rec-item::before{content:"→";color:var(--org);font-weight:700}
+
+/* Quick task btns */
+.quick-row{padding:6px 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.quick-row::-webkit-scrollbar{width:0;height:0}
+.qbtn{background:#fff;border:1px solid #e0e0e0;border-radius:20px;padding:6px 12px;font-size:11px;font-weight:600;color:var(--tm);white-space:nowrap;cursor:pointer;flex-shrink:0;transition:all .15s}
+.qbtn:hover{border-color:var(--G);color:var(--G);background:var(--GL)}
+.qbtn.urgent{border-color:rgba(255,59,48,.4);background:#FFEEED;color:var(--red)}
+.qbtn.pro{border-color:rgba(175,82,222,.3);background:#F9F0FF;color:var(--pur)}
+
+/* ── CHAT ── */
+.chat{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:11px;background:var(--bg);scrollbar-width:none;display:none}
+.chat::-webkit-scrollbar{width:0}
+.dv{text-align:center;font-size:10px;color:var(--dim);background:rgba(0,0,0,.08);border-radius:10px;padding:2px 10px;width:fit-content;margin:0 auto}
+.mai{display:flex;align-items:flex-end;gap:7px;animation:fu .22s ease both}
+.mai .av{width:32px;height:32px;border-radius:50%;background:var(--H);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;margin-bottom:2px}
+.bai{background:#fff;border-radius:13px 13px 13px 3px;padding:9px 12px;max-width:264px;box-shadow:var(--sh);font-size:13px;line-height:1.65;color:var(--tm)}
+.bai .bt{font-size:9px;color:var(--dim);margin-top:4px;text-align:right}
+.muser{display:flex;justify-content:flex-end;align-items:flex-end;gap:5px;animation:fu .22s ease both}
+.buser{background:var(--G);border-radius:13px 13px 3px 13px;padding:9px 12px;max-width:230px;box-shadow:var(--sh);font-size:13px;line-height:1.65;color:#fff}
+.buser .bt{font-size:9px;color:rgba(255,255,255,.7);margin-top:4px;text-align:right}
+.rm{font-size:9px;color:var(--dim);margin-bottom:3px}
+.abtns{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.abtn{border-radius:18px;padding:6px 12px;font-size:11.5px;font-weight:600;cursor:pointer;text-align:center;transition:background .15s;border:1px solid rgba(6,199,85,.35);background:var(--GL);color:#046c35}
+.abtn.rb{background:#FFF0EF;border-color:rgba(255,59,48,.35);color:#c0392b}
+.abtn.pb{background:#F5E6FF;border-color:rgba(175,82,222,.35);color:#7a22af}
+.abtn.bb{background:#EEF2FF;border-color:rgba(55,100,221,.35);color:var(--blue)}
+.typing{display:flex;align-items:center;gap:7px}
+.typing .av{width:32px;height:32px;border-radius:50%;background:var(--H);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+.tb{background:#fff;border-radius:13px 13px 13px 3px;padding:10px 14px;box-shadow:var(--sh);display:flex;gap:4px;align-items:center}
+.dot{width:6px;height:6px;border-radius:50%;background:#aaa;animation:bc .8s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
+@keyframes bc{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+@keyframes fu{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+/* INPUT */
+.ibar{background:#f5f5f5;border-top:1px solid #ddd;padding:7px 9px;display:flex;align-items:flex-end;gap:6px;flex-shrink:0}
+.iwrap{flex:1;background:#fff;border-radius:20px;border:1px solid #ddd;display:flex;align-items:center;padding:5px 11px;gap:5px}
+.ifield{flex:1;font-size:13px;outline:none;border:none;background:transparent;font-family:inherit;resize:none;max-height:76px;line-height:1.4}
+.ifield::placeholder{color:#bbb}
+.sbtn{width:34px;height:34px;border-radius:50%;background:var(--G);display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;flex-shrink:0;transition:background .15s,transform .1s}
+.sbtn:active{background:var(--GD);transform:scale(.93)}
+.sbtn svg{width:17px;height:17px;fill:#fff}
+.ibtn{font-size:20px;cursor:pointer;background:none;border:none;padding:3px;line-height:1;color:#888;flex-shrink:0}
+.mic-btn{width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid #ddd;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;flex-shrink:0;transition:all .2s}
+.mic-btn.rec{background:var(--red);border-color:var(--red);animation:pm .8s ease-in-out infinite}
+@keyframes pm{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,.4)}50%{box-shadow:0 0 0 6px rgba(255,59,48,0)}}
+
+/* OVERLAYS */
+.ov{position:absolute;inset:0;z-index:100;display:none;flex-direction:column;border-radius:44px;overflow:hidden}
+.ov.show{display:flex}
+.oh{padding:12px 15px;display:flex;align-items:center;gap:9px;flex-shrink:0}
+.oh-back{color:#fff;font-size:21px;cursor:pointer;background:none;border:none;font-family:inherit}
+.oh-title{color:#fff;font-size:15px;font-weight:700;flex:1}
+.ob{flex:1;overflow-y:auto;padding:14px;background:#fff}
+.of{padding:10px 14px;border-top:1px solid #eee;background:#fff;flex-shrink:0}
+.fbtn{width:100%;padding:12px;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;border:none;font-family:inherit}
+
+/* ── VOICE OVERLAY ── */
+.vov{background:rgba(0,0,0,.9);align-items:center;justify-content:center;gap:14px}
+.vo-e{font-size:52px;animation:vb .6s ease-in-out infinite}
+@keyframes vb{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.vo-card{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 16px;width:300px}
+.vo-card.active{background:rgba(6,199,85,.25);border:1px solid rgba(6,199,85,.5)}
+.vo-card-num{font-size:9px;color:rgba(255,255,255,.5);margin-bottom:2px;letter-spacing:.06em;text-transform:uppercase}
+.vo-card-label{font-size:13px;color:#fff;font-weight:600;margin-bottom:2px}
+.vo-card-ex{font-size:10px;color:rgba(255,255,255,.55);line-height:1.5}
+.vo-waves{display:flex;align-items:center;gap:3px;height:28px}
+.vo-vbar{width:3px;border-radius:2px;background:var(--G);animation:vw .6s ease-in-out infinite}
+.vo-vbar:nth-child(1){animation-delay:0s}.vo-vbar:nth-child(2){animation-delay:.1s}.vo-vbar:nth-child(3){animation-delay:.2s}
+.vo-vbar:nth-child(4){animation-delay:.3s}.vo-vbar:nth-child(5){animation-delay:.4s}.vo-vbar:nth-child(6){animation-delay:.3s}.vo-vbar:nth-child(7){animation-delay:.2s}
+@keyframes vw{0%,100%{height:5px}50%{height:22px}}
+.vo-live{color:rgba(255,255,255,.8);font-size:11px;text-align:center;max-width:280px;line-height:1.6;min-height:28px}
+.vo-stop{background:var(--red);color:#fff;border:none;border-radius:24px;padding:9px 28px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.vo-go{background:var(--G);color:#fff;border:none;border-radius:24px;padding:9px 28px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.vo-row{display:flex;gap:10px}
+
+/* ── DAILY REPORT ── */
+.dr-ov{background:#f8f8f8}
+.dr-sec{background:#fff;border-radius:12px;padding:11px 13px;margin-bottom:8px}
+.dr-sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.dr-lbl{font-size:11px;font-weight:700;color:var(--mid)}
+.dr-vbtn{background:var(--GL);border:1px solid rgba(6,199,85,.35);border-radius:7px;padding:4px 10px;font-size:10px;font-weight:600;color:#046c35;cursor:pointer;display:flex;align-items:center;gap:4px}
+.dr-vbtn.rec{background:#FFEEED;border-color:rgba(255,59,48,.4);color:var(--red)}
+.dr-ex{font-size:9px;color:var(--dim);margin-bottom:5px;line-height:1.5}
+.dr-ta{width:100%;padding:7px 9px;border-radius:8px;border:1px solid #e0e0e0;font-size:12px;font-family:inherit;background:#fafafa;outline:none;resize:none;line-height:1.55;transition:border-color .15s}
+.dr-ta:focus{border-color:var(--G);background:#fff}
+.dr-ta.filled{border-color:rgba(6,199,85,.4);background:#F0FDF6}
+.dr-st{font-size:9px;margin-top:3px}
+.dr-st.ok{color:#046c35}.dr-st.empty{color:var(--dim)}
+
+/* ── SHIFT ── */
+.sh-ov{background:#f8f8f8}
+.stabs{display:flex;background:#fff;border-radius:10px;padding:3px;margin-bottom:10px}
+.stab{flex:1;padding:6px;text-align:center;font-size:10px;font-weight:600;color:var(--dim);border-radius:8px;cursor:pointer;transition:all .15s}
+.stab.on{background:var(--blue);color:#fff}
+.src{background:#fff;border-radius:11px;padding:11px;margin-bottom:7px}
+.src-name{font-size:11px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.sbadge{font-size:9px;padding:2px 6px;border-radius:4px;font-weight:600}
+.sbadge.ok{background:#E8FAF0;color:#046c35}
+.sbadge.ng{background:#FFF4E0;color:#7a5500}
+.src-days{display:flex;gap:3px}
+.srd{flex:1;text-align:center}
+.srd-n{font-size:9px;color:var(--dim);margin-bottom:3px}
+.srd-c{height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;cursor:pointer;border:1px solid transparent}
+.c-want{background:#E8FAF0;color:#046c35;border-color:rgba(6,199,85,.3)}
+.c-ng{background:#FFEEED;color:var(--red);border-color:rgba(255,59,48,.2)}
+.c-any{background:#f0f0f0;color:var(--dim)}
+.sgrid-hdr{display:flex;gap:3px;margin-bottom:3px}
+.sgh-time{width:40px;font-size:8px;color:var(--dim);flex-shrink:0}
+.sgh-day{flex:1;text-align:center;font-size:9px;color:var(--dim)}
+.sgr{display:flex;gap:3px;margin-bottom:3px;align-items:center}
+.sgr-lbl{width:40px;font-size:9px;color:var(--mid);flex-shrink:0}
+.sgc{flex:1;height:22px;border-radius:4px;border:1px solid #e8e8e8;background:#f8f8f8;display:flex;align-items:center;justify-content:center;font-size:8px;cursor:pointer;transition:all .15s;overflow:hidden}
+.sgc.filled{background:var(--GL);border-color:rgba(6,199,85,.4);color:#046c35;font-weight:600}
+.sgc.need{background:#FFF9F0;border-color:rgba(255,179,0,.4);color:#7a5500}
+
+/* ── CLAIM ── */
+.cl-ov{background:#f8f8f8}
+.ctabs{display:flex;gap:5px;margin-bottom:10px}
+.ctab{flex:1;padding:7px 3px;text-align:center;border-radius:9px;border:1px solid #e0e0e0;font-size:10px;font-weight:600;cursor:pointer;color:var(--dim);transition:all .15s}
+.ctab.on-i{background:#FFEEED;border-color:rgba(255,59,48,.4);color:var(--red)}
+.ctab.on-m{background:#EEF2FF;border-color:rgba(55,100,221,.3);color:var(--blue)}
+.ctab.on-c{background:#E8FAF0;border-color:rgba(6,199,85,.4);color:#046c35}
+.cc{background:#fff;border-radius:11px;padding:11px;margin-bottom:7px;cursor:pointer;border:1px solid #eee;transition:box-shadow .15s}
+.cc:hover{box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.cc-hdr{display:flex;align-items:flex-start;gap:7px;margin-bottom:5px}
+.cc-ico{font-size:20px;flex-shrink:0}
+.cc-ttl{font-size:11px;font-weight:700;color:var(--tm);flex:1;line-height:1.4}
+.cc-tm{font-size:9px;color:var(--dim);white-space:nowrap}
+.cc-bod{font-size:10px;color:var(--mid);line-height:1.55;margin-bottom:5px}
+.cc-btns{display:flex;gap:5px}
+.cc-ab{flex:1;padding:5px;border-radius:7px;font-size:10px;font-weight:700;text-align:center;cursor:pointer;border:none;font-family:inherit}
+.cc-ab.go{background:var(--G);color:#fff}
+.cc-ab.tmpl{background:#f0f0f0;color:var(--mid)}
+
+/* Claim detail */
+.cdov{position:absolute;inset:0;z-index:200;display:none;flex-direction:column;border-radius:44px;overflow:hidden;background:#fff}
+.cdov.show{display:flex}
+.cd-hdr{background:var(--red);padding:12px 15px;display:flex;align-items:center;gap:9px;flex-shrink:0}
+.cd-body{flex:1;overflow-y:auto;padding:13px}
+.cd-sit{background:#FFF0EF;border-radius:10px;padding:11px;margin-bottom:9px;border:1px solid rgba(255,59,48,.2)}
+.cd-sit-t{font-size:10px;font-weight:700;color:var(--red);margin-bottom:5px}
+.cd-sit-b{font-size:11px;color:var(--tm);line-height:1.7}
+.cd-pts{background:#FFF9F0;border-radius:10px;padding:11px;margin-bottom:9px;border:1px solid rgba(255,179,0,.2)}
+.cd-pts-t{font-size:10px;font-weight:700;color:#7a5500;margin-bottom:5px}
+.cd-pt{font-size:10px;color:var(--mid);padding:3px 0;border-bottom:1px solid rgba(255,179,0,.1);display:flex;gap:5px}
+.cd-pt:last-child{border-bottom:none}
+.cd-pt::before{content:"→";color:var(--org)}
+.cd-scripts{display:flex;flex-direction:column;gap:5px;margin-bottom:9px}
+.cd-sc{background:#f8f8f8;border-radius:9px;padding:9px 11px;cursor:pointer;border:1px solid transparent;transition:all .15s}
+.cd-sc:hover,.cd-sc.sel{background:var(--GL);border-color:rgba(6,199,85,.4)}
+.cd-sc-lbl{font-size:9px;font-weight:700;color:var(--mid);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+.cd-sc-txt{font-size:11px;color:var(--tm);line-height:1.55}
+.cd-edit{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #ddd;font-size:11px;font-family:inherit;outline:none;resize:none;line-height:1.6;margin-bottom:7px}
+.cd-edit:focus{border-color:var(--G)}
+.cd-foot{display:flex;gap:6px}
+.cd-send{flex:1;padding:10px;border-radius:9px;background:var(--G);color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.cd-cancel{padding:10px 14px;border-radius:9px;background:#f0f0f0;color:var(--mid);border:none;font-size:12px;cursor:pointer;font-family:inherit}
+
+/* ── MANUAL ── */
+.man-ov{background:#f8f8f8}
+.man-cat{background:#fff;border-radius:11px;padding:0;margin-bottom:7px;overflow:hidden;border:1px solid #eee}
+.man-cat-hdr{padding:11px 13px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:background .15s}
+.man-cat-hdr:hover{background:#f8f8f8}
+.man-cat-icon{font-size:18px;flex-shrink:0}
+.man-cat-label{font-size:12px;font-weight:700;color:var(--tm);flex:1}
+.man-cat-arrow{font-size:14px;color:var(--dim);transition:transform .2s}
+.man-cat.open .man-cat-arrow{transform:rotate(90deg)}
+.man-items{display:none;border-top:1px solid #f0f0f0}
+.man-cat.open .man-items{display:block}
+.man-item{padding:9px 13px 9px 40px;border-bottom:1px solid #f5f5f5;cursor:pointer;transition:background .15s}
+.man-item:last-child{border-bottom:none}
+.man-item:hover{background:#f8f8f8}
+.man-item-title{font-size:11px;font-weight:600;color:var(--tm);margin-bottom:2px;display:flex;align-items:center;gap:5px}
+.man-item-preview{font-size:10px;color:var(--dim);line-height:1.5}
+.man-detail{position:absolute;inset:0;z-index:200;display:none;flex-direction:column;border-radius:44px;overflow:hidden;background:#fff}
+.man-detail.show{display:flex}
+.md-hdr{background:var(--H);padding:12px 15px;display:flex;align-items:center;gap:9px;flex-shrink:0}
+.md-body{flex:1;overflow-y:auto;padding:14px}
+.md-content{font-size:12px;color:var(--tm);line-height:1.8;white-space:pre-wrap}
+.md-tag{display:inline-block;font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px;margin-bottom:8px;background:#E8FAF0;color:#046c35}
+
+/* ── PLAN ── */
+.plan-ov{background:#f8f8f8}
+.plan-tile{background:#fff;border-radius:12px;padding:13px;border:1.5px solid transparent;margin-bottom:9px}
+.plan-tile.current{border-color:var(--G)}
+.plan-tile.featured{border-color:var(--pur)}
+.pt-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.pt-name{font-size:13px;font-weight:700;color:var(--tm)}
+.pt-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px}
+.ptb-cur{background:#E8FAF0;color:#046c35}
+.ptb-pro{background:#EED9FF;color:#7a22af}
+.ptb-exp{background:#FFF0D0;color:#7a5500}
+.pt-price{font-size:20px;font-weight:700;color:var(--tm);margin-bottom:6px}
+.pt-price span{font-size:11px;font-weight:400;color:var(--dim)}
+.pt-feats{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.ptf{font-size:10px;color:var(--mid);display:flex;gap:5px}
+.ptf::before{content:"✓";color:var(--G);font-weight:700;flex-shrink:0}
+.ptf.off{color:#ccc}.ptf.off::before{content:"–";color:#ccc}
+.pt-btn{width:100%;padding:9px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;border:none;font-family:inherit}
+.ptbtn-free{background:#E8FAF0;color:#046c35}
+.ptbtn-pro{background:var(--pur);color:#fff}
+.ptbtn-exp{background:#E67E00;color:#fff}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+<!-- ═══ VOICE OVERLAY ═══ -->
+<div class="ov vov" id="voOv">
+  <div class="vo-e">🎤</div>
+  <div id="voCard" class="vo-card active">
+    <div class="vo-card-num" id="voCardNum"></div>
+    <div class="vo-card-label" id="voCardLabel">録音の準備ができています</div>
+    <div class="vo-card-ex" id="voCardEx"></div>
+  </div>
+  <div class="vo-waves" id="voWaves" style="visibility:hidden">
+    <div class="vo-vbar"></div><div class="vo-vbar"></div><div class="vo-vbar"></div>
+    <div class="vo-vbar"></div><div class="vo-vbar"></div><div class="vo-vbar"></div><div class="vo-vbar"></div>
+  </div>
+  <div class="vo-live" id="voLive">ボタンを押して録音を開始してください</div>
+  <div class="vo-row">
+    <button class="vo-stop" onclick="cancelVoice()">✕ キャンセル</button>
+    <button class="vo-go" id="voBtn" onclick="toggleItemRec()">🎤 録音開始</button>
+  </div>
+</div>
+
+<!-- ═══ DAILY REPORT OVERLAY ═══ -->
+<div class="ov dr-ov" id="drOv">
+  <div class="oh" style="background:var(--H)">
+    <button class="oh-back" onclick="closeOv('drOv')">‹</button>
+    <div class="oh-title">📝 日報作成</div>
+    <div id="drProg" style="font-size:10px;color:rgba(255,255,255,.7)">0/6 完了</div>
+  </div>
+  <div class="ob" id="drBody"></div>
+  <div class="of">
+    <button class="fbtn" style="background:var(--G);color:#fff" onclick="genReport()">🤖 AIで日報を生成する</button>
+  </div>
+</div>
+
+<!-- ═══ SHIFT OVERLAY ═══ -->
+<div class="ov sh-ov" id="shOv">
+  <div class="oh" style="background:var(--blue)">
+    <button class="oh-back" onclick="closeOv('shOv')">‹</button>
+    <div class="oh-title">👥 シフト作成</div>
+  </div>
+  <div class="ob">
+    <div class="stabs">
+      <div class="stab on" onclick="shTab('req',this)">📋 希望収集</div>
+      <div class="stab" onclick="shTab('draft',this)">🗓️ 作成・調整</div>
+      <div class="stab" onclick="shTab('done',this)">✅ 確定・通知</div>
+    </div>
+    <div id="stReq">
+      <div style="font-size:10px;color:var(--mid);margin-bottom:9px">◎ 出たい　△ どちらでも　× 出られない</div>
+      <div class="src"><div class="src-name">山田さくら <span class="sbadge ok">提出済</span></div>
+        <div class="src-days">
+          <div class="srd"><div class="srd-n">月</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">火</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">水</div><div class="srd-c c-ng">×</div></div>
+          <div class="srd"><div class="srd-n">木</div><div class="srd-c c-any">△</div></div>
+          <div class="srd"><div class="srd-n">金</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">土</div><div class="srd-c c-ng">×</div></div>
+          <div class="srd"><div class="srd-n">日</div><div class="srd-c c-any">△</div></div>
+        </div>
+      </div>
+      <div class="src"><div class="src-name">田中健太 <span class="sbadge ok">提出済</span></div>
+        <div class="src-days">
+          <div class="srd"><div class="srd-n">月</div><div class="srd-c c-ng">×</div></div>
+          <div class="srd"><div class="srd-n">火</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">水</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">木</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">金</div><div class="srd-c c-ng">×</div></div>
+          <div class="srd"><div class="srd-n">土</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">日</div><div class="srd-c c-want">◎</div></div>
+        </div>
+      </div>
+      <div class="src"><div class="src-name">鈴木陽子 <span class="sbadge ng">未提出</span></div>
+        <div style="font-size:10px;color:var(--dim);text-align:center;padding:7px">希望シフト未提出です</div>
+      </div>
+      <div class="src"><div class="src-name">李 明 <span class="sbadge ok">提出済</span></div>
+        <div class="src-days">
+          <div class="srd"><div class="srd-n">月</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">火</div><div class="srd-c c-any">△</div></div>
+          <div class="srd"><div class="srd-n">水</div><div class="srd-c c-any">△</div></div>
+          <div class="srd"><div class="srd-n">木</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">金</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">土</div><div class="srd-c c-want">◎</div></div>
+          <div class="srd"><div class="srd-n">日</div><div class="srd-c c-ng">×</div></div>
+        </div>
+      </div>
+      <button style="width:100%;padding:8px;border-radius:9px;background:#EEF2FF;color:var(--blue);border:1px solid rgba(55,100,221,.3);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:7px" onclick="sendReq()">📲 鈴木さんに催促を送る</button>
+      <button class="fbtn" style="background:var(--blue);color:#fff" onclick="shTab('draft',document.querySelectorAll('.stab')[1])">🤖 AIでシフトを自動作成する</button>
+    </div>
+    <div id="stDraft" style="display:none">
+      <div style="font-size:10px;color:var(--mid);margin-bottom:7px">セルをタップして変更。未定は要調整。</div>
+      <div class="sgrid-hdr"><div class="sgh-time"></div><div class="sgh-day">月</div><div class="sgh-day">火</div><div class="sgh-day">水</div><div class="sgh-day">木</div><div class="sgh-day">金</div><div class="sgh-day">土</div><div class="sgh-day">日</div></div>
+      <div class="sgr"><div class="sgr-lbl">昼/山田</div><div class="sgc filled" onclick="ec(this)">山田</div><div class="sgc filled" onclick="ec(this)">山田</div><div class="sgc need" onclick="ec(this)">未定</div><div class="sgc" onclick="ec(this)"></div><div class="sgc filled" onclick="ec(this)">山田</div><div class="sgc" onclick="ec(this)"></div><div class="sgc" onclick="ec(this)"></div></div>
+      <div class="sgr"><div class="sgr-lbl">昼/田中</div><div class="sgc" onclick="ec(this)"></div><div class="sgc filled" onclick="ec(this)">田中</div><div class="sgc filled" onclick="ec(this)">田中</div><div class="sgc filled" onclick="ec(this)">田中</div><div class="sgc" onclick="ec(this)"></div><div class="sgc filled" onclick="ec(this)">田中</div><div class="sgc filled" onclick="ec(this)">田中</div></div>
+      <div class="sgr"><div class="sgr-lbl">夜/李</div><div class="sgc filled" onclick="ec(this)">李</div><div class="sgc" onclick="ec(this)"></div><div class="sgc" onclick="ec(this)"></div><div class="sgc filled" onclick="ec(this)">李</div><div class="sgc filled" onclick="ec(this)">李</div><div class="sgc filled" onclick="ec(this)">李</div><div class="sgc" onclick="ec(this)"></div></div>
+      <div class="sgr"><div class="sgr-lbl">夜/鈴木</div><div class="sgc need" onclick="ec(this)">未定</div><div class="sgc need" onclick="ec(this)">未定</div><div class="sgc" onclick="ec(this)"></div><div class="sgc" onclick="ec(this)"></div><div class="sgc need" onclick="ec(this)">未定</div><div class="sgc" onclick="ec(this)"></div><div class="sgc" onclick="ec(this)"></div></div>
+      <div style="background:#FFF4E0;border-radius:8px;padding:7px 9px;margin-top:6px;font-size:10px;color:#7a5500">⚠️ 水曜昼・月夜・火夜・金夜が未定です</div>
+      <button class="fbtn" style="background:var(--blue);color:#fff;margin-top:9px" onclick="shTab('done',document.querySelectorAll('.stab')[2])">✅ 確定して全員に通知する</button>
+    </div>
+    <div id="stDone" style="display:none">
+      <div style="background:#E8FAF0;border-radius:11px;padding:14px;text-align:center;margin-bottom:10px">
+        <div style="font-size:24px;margin-bottom:5px">✅</div>
+        <div style="font-size:13px;font-weight:700;color:#046c35">シフト確定・全員に通知完了</div>
+      </div>
+      <div style="background:#f8f8f8;border-radius:10px;padding:10px 12px;font-size:11px;color:var(--tm);line-height:1.7;margin-bottom:8px">山田さくら様<br>12/16〜12/22のシフトをお知らせします。<br>◎出勤：月・火・金（ランチ 11:00〜15:00）<br>ご確認の上、問題があればご連絡ください。</div>
+      <button class="fbtn" style="background:var(--G);color:#fff" onclick="closeOv('shOv')">チャットに戻る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CLAIM OVERLAY ═══ -->
+<div class="ov cl-ov" id="clOv">
+  <div class="oh" style="background:var(--red)">
+    <button class="oh-back" onclick="closeOv('clOv')">‹</button>
+    <div class="oh-title">😤 クレーム対応</div>
+    <div style="font-size:10px;color:rgba(255,255,255,.7)">3件対応中</div>
+  </div>
+  <div class="ob" id="clBody"></div>
+</div>
+<div class="cdov" id="cdOv">
+  <div class="cd-hdr">
+    <button class="oh-back" onclick="closeCd()" style="color:#fff;font-size:21px;background:none;border:none;cursor:pointer">‹</button>
+    <div class="oh-title" id="cdTitle" style="color:#fff;font-size:14px;font-weight:700;flex:1"></div>
+  </div>
+  <div class="cd-body" id="cdBody"></div>
+</div>
+
+<!-- ═══ MANUAL OVERLAY ═══ -->
+<div class="ov man-ov" id="manOv">
+  <div class="oh" style="background:var(--H)">
+    <button class="oh-back" onclick="closeOv('manOv')">‹</button>
+    <div class="oh-title">📖 規則・マニュアル</div>
+  </div>
+  <div class="ob" id="manBody"></div>
+</div>
+<div class="man-detail" id="manDetailOv">
+  <div class="md-hdr">
+    <button class="oh-back" onclick="closeManDetail()" style="color:#fff;font-size:21px;background:none;border:none;cursor:pointer">‹</button>
+    <div class="oh-title" id="mdTitle" style="color:#fff;font-size:14px;font-weight:700;flex:1"></div>
+  </div>
+  <div class="md-body" id="mdBody"></div>
+</div>
+
+<!-- ═══ PLAN OVERLAY ═══ -->
+<div class="ov plan-ov" id="planOv">
+  <div class="oh" style="background:var(--pur)">
+    <button class="oh-back" onclick="closeOv('planOv')">‹</button>
+    <div class="oh-title">💎 プラン・オプション</div>
+  </div>
+  <div class="ob">
+    <div class="plan-tile current">
+      <div class="pt-row"><div class="pt-name">🟢 スタート</div><div class="pt-badge ptb-cur">現在</div></div>
+      <div class="pt-price">¥0<span> / 月</span></div>
+      <div class="pt-feats">
+        <div class="ptf">LINEチャットAI（月30回）</div>
+        <div class="ptf">日報テンプレ・マニュアル検索</div>
+        <div class="ptf off">音声入力・売上管理・シフト自動化</div>
+      </div>
+      <button class="pt-btn ptbtn-free">現在のプラン</button>
+    </div>
+    <div class="plan-tile featured">
+      <div class="pt-row"><div class="pt-name">💜 Pro</div><div class="pt-badge ptb-pro">おすすめ</div></div>
+      <div class="pt-price">¥9,800<span> / 月</span></div>
+      <div class="pt-feats">
+        <div class="ptf">LINEチャットAI 無制限</div>
+        <div class="ptf">🎤 音声入力・自動まとめ</div>
+        <div class="ptf">📈 売上目標・時間別管理</div>
+        <div class="ptf">👥 シフト自動作成・通知</div>
+        <div class="ptf">😤 クレーム即返信テンプレ</div>
+        <div class="ptf">🆘 近隣ヘルプサービス</div>
+        <div class="ptf">💬 Discordコミュニティ</div>
+        <div class="ptf off">本部ダッシュボード・SV補佐</div>
+      </div>
+      <button class="pt-btn ptbtn-pro" onclick="closeOv('planOv');qt('Proプランにアップグレードしたい')">Proにアップグレード ↗</button>
+    </div>
+    <div class="plan-tile">
+      <div class="pt-row"><div class="pt-name">🏆 Expert</div><div class="pt-badge ptb-exp">法人・多店舗</div></div>
+      <div class="pt-price">¥29,800<span> / 月</span></div>
+      <div class="pt-feats">
+        <div class="ptf">Pro全機能</div>
+        <div class="ptf">📊 本部ダッシュボード（多店舗）</div>
+        <div class="ptf">🤖 SV補佐AI（巡回レポート）</div>
+        <div class="ptf">月1回コンサル面談（60分）</div>
+        <div class="ptf">⚖️ 社労士・弁護士チケット2枚</div>
+      </div>
+      <button class="pt-btn ptbtn-exp" onclick="closeOv('planOv');qt('Expertプランについて教えて')">Expertで相談 ↗</button>
+    </div>
+    <div style="background:#fff;border-radius:12px;padding:12px;border:0.5px solid #eee">
+      <div style="font-size:11px;font-weight:700;color:var(--tm);margin-bottom:8px">🛒 単品オプション</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f5f5f5"><div><div style="font-size:11px;font-weight:600">⚖️ 社労士・弁護士相談</div><div style="font-size:9px;color:var(--dim)">30分・飲食専門プロ</div></div><button style="background:var(--org);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:10px;font-weight:700;cursor:pointer">¥3,500</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0"><div><div style="font-size:11px;font-weight:600">📊 売上改善コンサル</div><div style="font-size:9px;color:var(--dim)">90分・データ分析付き</div></div><button style="background:var(--org);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:10px;font-weight:700;cursor:pointer">¥19,800</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HEADER ═══ -->
+<div class="hdr">
+  <div class="hdr-av">🤖</div>
+  <div class="hdr-info">
+    <div class="hdr-name">てんちょbiz AI</div>
+    <div class="hdr-st" id="stTxt">● オンライン — 渋谷本店</div>
+  </div>
+  <div class="hdr-icons">
+    <span onclick="showOv('planOv')" title="プラン">💎</span>
+    <span onclick="showOv('clOv');initClaims()" title="クレーム">😤</span>
+    <span onclick="showOv('drOv');initDR()" title="日報">📝</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab on" onclick="switchScreen('home',this)">🏠 ホーム</div>
+  <div class="tab" onclick="switchScreen('chat',this)">💬 チャット</div>
+  <div class="tab" onclick="showOv('drOv');initDR()">📝 日報</div>
+  <div class="tab" onclick="showOv('shOv')">👥 シフト</div>
+  <div class="tab" onclick="showOv('clOv');initClaims()">😤 クレーム</div>
+  <div class="tab" onclick="showOv('manOv');initManual()">📖 規則</div>
+</div>
+
+<!-- HOME SCREEN -->
+<div class="home-scroll" id="homeScreen">
+  <!-- Alerts -->
+  <div style="padding:8px 12px 4px;font-size:10px;font-weight:700;color:var(--dim)">📌 本日の確認事項</div>
+
+  <div class="alert-strip red" onclick="showOv('clOv');initClaims()">
+    <div class="as-icon">🚨</div>
+    <div><div class="as-title">クレーム：食べログ★2の新着口コミ</div><div class="as-body">「待ち時間が長すぎ」昨日 21:30 → 早めの返信が必要です</div></div>
+  </div>
+  <div class="alert-strip amber" onclick="showOv('clOv');initClaims()">
+    <div class="as-icon">😤</div>
+    <div><div class="as-title">日報修正依頼（本部より）</div><div class="as-body">12/14の日報「売上欄」の記入漏れがあります → 修正してください</div></div>
+  </div>
+  <div class="alert-strip blue" onclick="showOv('shOv')">
+    <div class="as-icon">👥</div>
+    <div><div class="as-title">シフト調整が必要です</div><div class="as-body">12/18（水）昼 未定。鈴木さん未提出。タップして確認</div></div>
+  </div>
+  <div class="alert-strip green" onclick="qt('食べログのレビューへの返信文を作って')">
+    <div class="as-icon">⭐</div>
+    <div><div class="as-title">会社からの依頼：口コミ返信キャンペーン</div><div class="as-body">今月中に全★3以下のレビューに返信してください（残り3件）</div></div>
+  </div>
+
+  <!-- Sales Goal -->
+  <div class="section-hdr">
+    <div class="section-title">📈 本日の売上目標</div>
+    <div class="section-more" onclick="qt('売上目標を達成するための具体的なメニュー提案をして')">AIに相談 →</div>
+  </div>
+  <div class="sales-card">
+    <div class="sc-hdr">
+      <div class="sc-title">🎯 本日 進捗</div>
+      <div class="sc-pct" id="scPct">62%</div>
+    </div>
+    <div class="sc-bar-wrap"><div class="sc-bar" id="scBar" style="width:62%"></div></div>
+    <div class="sc-nums"><span>現在：¥298,000</span><span>目標：¥480,000</span><span>残り：¥182,000</span></div>
+    <div class="sc-time-list">
+      <div class="sc-time-row">
+        <div class="sc-time-label">11〜14時</div>
+        <div class="sc-time-bar-wrap"><div class="sc-time-bar" style="width:90%;background:#06C755"></div></div>
+        <div class="sc-time-val">¥130k ✅</div>
+      </div>
+      <div class="sc-time-row">
+        <div class="sc-time-label">14〜17時</div>
+        <div class="sc-time-bar-wrap"><div class="sc-time-bar" style="width:55%;background:#FF9500"></div></div>
+        <div class="sc-time-val">¥68k ⚠️</div>
+      </div>
+      <div class="sc-time-row">
+        <div class="sc-time-label">17〜21時</div>
+        <div class="sc-time-bar-wrap"><div class="sc-time-bar" style="width:25%;background:#e0e0e0"></div></div>
+        <div class="sc-time-val">¥100k 予測</div>
+      </div>
+      <div class="sc-time-row">
+        <div class="sc-time-label">21〜閉店</div>
+        <div class="sc-time-bar-wrap"><div class="sc-time-bar" style="width:0%;background:#e0e0e0"></div></div>
+        <div class="sc-time-val">¥0k</div>
+      </div>
+    </div>
+    <div class="sc-recommend">
+      <div class="sc-rec-title">🍽️ 目標達成のためにこれを売ろう！（残り¥182,000）</div>
+      <div class="sc-rec-items">
+        <div class="sc-rec-item">コース料理（¥4,800）を<strong>20席</strong> ＝ ¥96,000</div>
+        <div class="sc-rec-item">飲み放題（¥1,500）を<strong>30名</strong> ＝ ¥45,000</div>
+        <div class="sc-rec-item">デザートセット（¥680）を<strong>60杯</strong> ＝ ¥40,800</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Time-based task list -->
+  <div class="section-hdr">
+    <div class="section-title">⏰ 時間別タスク</div>
+    <div class="section-more" onclick="switchScreen('chat',document.querySelectorAll('.tab')[1])">全て見る →</div>
+  </div>
+  <div class="timeline-wrap">
+    <div class="tl-item">
+      <div class="tl-time-col"><div class="tl-time">10:00</div><div class="tl-line"></div></div>
+      <div class="tl-dot done"></div>
+      <div class="tl-card done"><div class="tl-card-title">開店前チェック <span class="tl-tag tag-done">完了</span></div><div class="tl-card-desc">清掃・設備・食材確認</div></div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time-col"><div class="tl-time">11:00</div><div class="tl-line"></div></div>
+      <div class="tl-dot done"></div>
+      <div class="tl-card done"><div class="tl-card-title">ランチ開始・仕込み確認 <span class="tl-tag tag-done">完了</span></div><div class="tl-card-desc">ランチメニューのオペレーション確認</div></div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time-col"><div class="tl-time">14:00</div><div class="tl-line"></div></div>
+      <div class="tl-dot now"></div>
+      <div class="tl-card now" onclick="qt('14時のタスクを詳しく教えて')"><div class="tl-card-title">🔴 ランチ締め・発注確認 <span class="tl-tag tag-now">今ここ</span></div><div class="tl-card-desc">売上集計・食材在庫確認・夜の仕込み開始指示。食べログ口コミへの返信も忘れずに。</div></div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time-col"><div class="tl-time">16:00</div><div class="tl-line"></div></div>
+      <div class="tl-dot upcoming"></div>
+      <div class="tl-card upcoming"><div class="tl-card-title">夜営業準備・スタッフMTG <span class="tl-tag tag-info">予定</span></div><div class="tl-card-desc">夜シフトスタッフへの業務説明。今日の予約確認（団体2組）。</div></div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time-col"><div class="tl-time">17:00</div><div class="tl-line"></div></div>
+      <div class="tl-dot upcoming"></div>
+      <div class="tl-card urgent" onclick="showOv('shOv')"><div class="tl-card-title">⚠️ 夜営業開始・シフト要確認 <span class="tl-tag tag-urgent">要対応</span></div><div class="tl-card-desc">田中さん欠員リスクあり。タイミーまたは近隣ヘルプの手配を。</div></div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time-col"><div class="tl-time">22:00</div></div>
+      <div class="tl-dot upcoming"></div>
+      <div class="tl-card upcoming" onclick="showOv('drOv');initDR()"><div class="tl-card-title">閉店・日報作成 <span class="tl-tag tag-info">予定</span></div><div class="tl-card-desc">日報を音声で入力して本部に送信。レジ締め・翌日準備確認。</div></div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="quick-row">
+    <div class="qbtn urgent" onclick="showOv('clOv');initClaims()">🚨 クレーム対応</div>
+    <div class="qbtn" onclick="showOv('drOv');initDR()">📝 日報作成</div>
+    <div class="qbtn" onclick="showOv('shOv')">👥 シフト調整</div>
+    <div class="qbtn pro" onclick="showOv('planOv')">💎 プランを見る</div>
+    <div class="qbtn" onclick="qt('売上改善のアドバイスをして')">📈 売上相談</div>
+    <div class="qbtn" onclick="showOv('manOv');initManual()">📖 規則確認</div>
+  </div>
+  <div style="height:10px"></div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div class="chat" id="chatScreen">
+  <div class="dv">今日</div>
+  <div class="mai">
+    <div class="av">🤖</div>
+    <div class="bai">何でも聞いてください👋
+      <div class="abtns">
+        <div class="abtn" onclick="showOv('drOv');initDR()">📝 音声で日報を作る</div>
+        <div class="abtn rb" onclick="showOv('clOv');initClaims()">😤 クレーム返信を作る</div>
+        <div class="abtn pb" onclick="showOv('planOv')">💎 プランを見る</div>
+      </div>
+      <div class="bt">08:30</div>
+    </div>
+  </div>
+</div>
+
+<!-- INPUT BAR -->
+<div class="ibar">
+  <button class="ibtn" onclick="showOv('planOv')">💎</button>
+  <button class="mic-btn" id="globalMic" onclick="startGlobalVoice()">🎤</button>
+  <div class="iwrap">
+    <textarea class="ifield" id="inp" placeholder="メッセージを入力..." rows="1"
+      onkeydown="hk(event)" oninput="ar(this)"></textarea>
+  </div>
+  <button class="sbtn" onclick="send()">
+    <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+  </button>
+</div>
+
+</div><!-- /phone -->
+
+<script>
+let mode='chat',busy=false,hist=[];
+
+// ── SCREEN SWITCH ─────────────────────────────────────────
+function switchScreen(name,el){
+  document.getElementById('homeScreen').style.display=name==='home'?'block':'none';
+  const cs=document.getElementById('chatScreen');
+  cs.style.display=name==='chat'?'flex':'none';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  if(el)el.classList.add('on');
+  mode=name==='chat'?'chat':'home';
+}
+
+// ── OVERLAYS ─────────────────────────────────────────────
+function showOv(id){document.getElementById(id).classList.add('show');}
+function closeOv(id){document.getElementById(id).classList.remove('show');}
+
+// ── INPUT / SEND ─────────────────────────────────────────
+function ar(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,76)+'px';}
+function hk(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
+function qt(tx){
+  // switch to chat first
+  switchScreen('chat',document.querySelectorAll('.tab')[1]);
+  document.getElementById('inp').value=tx;
+  send();
+}
+function gt(){return new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});}
+function sc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}
+function sb(){const c=document.getElementById('chatScreen');setTimeout(()=>c.scrollTop=c.scrollHeight,50);}
+
+function addUser(tx){
+  const chat=document.getElementById('chatScreen');
+  const d=document.createElement('div');d.className='muser';
+  d.innerHTML=`<span class="rm">既読</span><div class="buser">${sc(tx)}<div class="bt">${gt()}</div></div>`;
+  chat.appendChild(d);sb();
+}
+function addAI(tx,acts){
+  const chat=document.getElementById('chatScreen');
+  const d=document.createElement('div');d.className='mai';
+  const fmt=tx.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+  let ah=acts&&acts.length?'<div class="abtns">'+acts.map(a=>`<div class="abtn" onclick="qt('${a}')">${a}</div>`).join('')+'</div>':'';
+  d.innerHTML=`<div class="av">🤖</div><div class="bai">${fmt}${ah}<div class="bt">${gt()}</div></div>`;
+  chat.appendChild(d);sb();
+}
+function showTyping(){
+  const chat=document.getElementById('chatScreen');
+  const d=document.createElement('div');d.className='typing';d.id='ti';
+  d.innerHTML=`<div class="av">🤖</div><div class="tb"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  chat.appendChild(d);sb();
+}
+function removeTyping(){const e=document.getElementById('ti');if(e)e.remove();}
+
+// ── DEMO MOCK RESPONSES ──────────────────────────────────
+const mockReplies=[
+  {keys:['日報','にっぽう','report'],
+   res:`📝 **日報を作成しました！**\n\n【2024年12月16日】渋谷本店\n■ 売上：¥480,000（目標達成 ✅）\n■ 客数：142名（ランチ88名・ディナー54名）\n■ スタッフ：山田・田中・李 出勤。鈴木さん欠員→タイミーで補填\n■ 特記事項：15時に提供遅延クレーム1件。口頭で謝罪済み\n■ 明日の課題：団体予約2件（12名・8名）。仕込み量を増やす\n■ 本部へ：新メニューのランチセット好評。来週も継続をお願いします`,
+   acts:['本部に送信する','修正する','PDFで保存']},
+  {keys:['クレーム','苦情','口コミ','返信'],
+   res:`😤 **クレーム返信文を作成しました！**\n\nこの度は当店でのお食事の際、大変長いお時間をお待たせしてしまいましたこと、誠に申し訳ございませんでした。\n\nお客様のご指摘を真摯に受け止め、スタッフへの指導と調理工程の見直しを徹底いたします。\n\nまたのご来店を心よりお待ち申し上げております。\n\n渋谷本店 店長`,
+   acts:['食べログに投稿する','メールで送る','修正する']},
+  {keys:['シフト','欠員','スタッフ','タイミー'],
+   res:`👥 **シフト状況を確認しました！**\n\n今週の欠員リスク：\n🔴 12/18（水）昼 → 鈴木さん未提出\n🟡 12/17（火）夜 → 田中さん△\n\n対応策：\n・鈴木さんに今すぐ催促を送りますか？\n・タイミーで水曜昼を募集しますか？（推定コスト：¥8,400）\n・近隣ヘルプ（田中屋さん）に相談しますか？`,
+   acts:['鈴木さんに催促を送る','タイミーで募集する','近隣ヘルプを見る']},
+  {keys:['売上','販売','目標','達成'],
+   res:`📈 **売上分析レポートです！**\n\n現在 ¥298,000 / 目標 ¥480,000（62%）\n\n残り ¥182,000 を達成するには：\n→ コース料理（¥4,800）を **20席** 売る\n→ 飲み放題（¥1,500）を **30名** に提案する\n→ デザートセット（¥680）を **60杯** 出す\n\n💡 今のディナーで団体2組がいます。コースへのアップセルを狙いましょう！`,
+   acts:['コースの提案トークを作る','本部に中間報告する','売上グラフを見る']},
+  {keys:['有給','休暇','規則','ルール','労務'],
+   res:`📖 **就業規則をお調べしました！**\n\n**年次有給休暇について：**\n・入社6ヶ月後に10日付与\n・以降は年1〜2日ずつ増加（最大20日）\n・申請は希望日の1週間前までに\n\n**半日有給：** 本人申請で取得可能\n\n**注意：** 年末年始・GW・お盆は\n時季変更権を行使する場合があります\n\n他に知りたいことはありますか？`,
+   acts:['残業代の計算方法を聞く','遅刻・欠勤ルールを確認','特別休暇について調べる']},
+  {keys:['発注','仕入れ','食材','在庫'],
+   res:`📦 **食材発注の確認です！**\n\n在庫アラート：\n🔴 牛肉：残り2kg（明日の仕込みに不足）\n🟡 鶏もも：残り3kg（ギリギリ）\n🟢 豚バラ：残り8kg（余裕あり）\n\n推奨発注量（明日の団体2組考慮）：\n・牛肉：8kg → 仕入れ先Aへ今すぐ発注\n・鶏もも：5kg → 同上\n\n📲 発注メールを自動作成しますか？`,
+   acts:['発注メールを作る','仕入れ先に連絡する','在庫を全部確認する']},
+  {keys:['求人','採用','バイト','アルバイト','Indeed'],
+   res:`🎯 **求人文を作成しました！**\n\n【渋谷本店 ホールスタッフ募集】\n\n📍 渋谷駅徒歩3分の人気飲食店\n💰 時給1,200円〜（経験者優遇）\n🕐 週2日〜・学生歓迎\n✨ まかない付き・社員登用あり\n\n「いらっしゃいませ」の一言から始まる、心温まるサービスを一緒に作りましょう！未経験でも丁寧に指導します。\n\n📲 応募はこちら → LINE@tencho-biz`,
+   acts:['Indeedに掲載する','タウンワークに掲載','LINEで共有する']},
+  {keys:['おはよう','おはようございます','こんにちは','こんばんは','よろしく'],
+   res:`おはようございます！今日も一緒に頑張りましょう👋\n\n📌 今日の確認事項：\n・食べログの★2口コミ返信が未対応です\n・12/18（水）昼シフトが未定です\n・日報修正依頼が本部から届いています\n\n何か手伝えることはありますか？`,
+   acts:['今日のタスクを確認する','クレーム対応をする','日報を修正する']},
+  {keys:['ありがとう','助かった','すごい','最高'],
+   res:`お役に立てて嬉しいです😊\n\n引き続き何でもお気軽にどうぞ！\n\n💡 他にこんなことも手伝えます：\n・クレーム返信文の作成\n・シフト調整のサポート\n・食材の発注管理\n・本部への報告文作成`,
+   acts:['クレーム返信を作る','日報を作る','シフトを確認する']},
+];
+
+function getMockReply(tx){
+  const lower=tx.toLowerCase();
+  for(const r of mockReplies){
+    if(r.keys.some(k=>lower.includes(k)||tx.includes(k))){
+      return{text:r.res,acts:r.acts};
+    }
+  }
+  // Default smart reply
+  return{
+    text:`ご質問ありがとうございます！\n\n「${tx.substring(0,20)}${tx.length>20?'...':''}」について確認しました。\n\n現在のデモ版でも以下の機能が使えます：\n・📝 日報の自動作成\n・😤 クレーム返信文生成\n・👥 シフト管理・調整\n・📈 売上目標の進捗確認\n・📖 就業規則・マニュアル検索\n\n具体的に何を手伝えますか？`,
+    acts:['日報を作る','クレーム返信を作る','シフトを確認する']
+  };
+}
+
+async function send(){
+  const inp=document.getElementById('inp');const tx=inp.value.trim();
+  if(!tx||busy)return;
+  inp.value='';inp.style.height='auto';
+  busy=true;
+  if(document.getElementById('chatScreen').style.display!=='flex')
+    switchScreen('chat',document.querySelectorAll('.tab')[1]);
+  addUser(tx);
+  showTyping();document.getElementById('stTxt').textContent='● 入力中...';
+  // デモ用：600ms後にモックレスポンスを返す
+  await new Promise(r=>setTimeout(r,600+Math.random()*600));
+  removeTyping();
+  const{text,acts}=getMockReply(tx);
+  addAI(text,acts);
+  busy=false;document.getElementById('stTxt').textContent='● オンライン — 渋谷本店';
+}
+
+// ── VOICE (for daily report items) ───────────────────────
+let voTarget=null,isRec=false,recog=null,liveTx='';
+
+function startDrVoice(id,label,ex){
+  voTarget=id;liveTx='';isRec=false;
+  document.getElementById('voCardNum').textContent='🎤 '+label;
+  document.getElementById('voCardLabel').textContent=label+'を話してください';
+  document.getElementById('voCardEx').textContent=ex;
+  document.getElementById('voWaves').style.visibility='hidden';
+  document.getElementById('voLive').textContent='ボタンを押して録音を開始してください';
+  document.getElementById('voBtn').textContent='🎤 録音開始';
+  showOv('voOv');
+}
+function toggleItemRec(){
+  if(!isRec)beginRec();else stopRec();
+}
+function beginRec(){
+  liveTx='';isRec=true;
+  document.getElementById('voWaves').style.visibility='visible';
+  document.getElementById('voBtn').textContent='■ 停止';
+  const hasSR=('webkitSpeechRecognition'in window)||('SpeechRecognition'in window);
+  if(hasSR){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    recog=new SR();recog.lang='ja-JP';recog.continuous=true;recog.interimResults=true;
+    recog.onresult=e=>{
+      let f='',it='';
+      for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)f+=e.results[i][0].transcript;else it+=e.results[i][0].transcript;}
+      if(f)liveTx+=f;
+      document.getElementById('voLive').textContent=liveTx+it;
+    };
+    recog.onerror=()=>stopRec();recog.start();
+  }else{
+    // demo
+    const demos={sales:'今日の売上は48万円、客数は130人でした。ランチが特に好調でした。',staff:'山田さんと田中さんが出勤。鈴木さんは早退しましたが他がカバーしてくれました。',special:'15時頃に提供遅延のクレームが1件ありました。次回への改善が必要です。',food:'牛肉の在庫が少ないです。明日の発注が必要です。',tomorrow:'明日は団体予約が2件あります。ホールスタッフを1名追加したいです。',message:'新メニューの反応が良かったです。来週も継続をお願いします。'};
+    const demo=demos[voTarget]||'デモ音声入力テキストです。';
+    let i=0;
+    window._dri=setInterval(()=>{if(i<demo.length){liveTx+=demo[i];document.getElementById('voLive').textContent=liveTx;i++;}else clearInterval(window._dri);},50);
+  }
+}
+function stopRec(){
+  isRec=false;
+  if(recog){recog.stop();recog=null;}
+  if(window._dri){clearInterval(window._dri);window._dri=null;}
+  document.getElementById('voWaves').style.visibility='hidden';
+  document.getElementById('voBtn').textContent='🎤 録音開始';
+  const tx=liveTx||document.getElementById('voLive').textContent;
+  if(tx&&tx!=='ボタンを押して録音を開始してください'&&voTarget){
+    const ta=document.getElementById('dri-'+voTarget);
+    if(ta){ta.value=tx;drChange(voTarget,tx);}
+  }
+  closeOv('voOv');
+}
+function cancelVoice(){
+  isRec=false;
+  if(recog){recog.stop();recog=null;}
+  if(window._dri){clearInterval(window._dri);window._dri=null;}
+  closeOv('voOv');
+}
+function startGlobalVoice(){
+  voTarget='global';liveTx='';isRec=false;
+  document.getElementById('voCardNum').textContent='💬 チャットに送る';
+  document.getElementById('voCardLabel').textContent='話しかけてください';
+  document.getElementById('voCardEx').textContent='例：「今日の売上を報告したい」「クレーム返信文を作って」など';
+  document.getElementById('voWaves').style.visibility='hidden';
+  document.getElementById('voLive').textContent='ボタンを押して録音を開始してください';
+  document.getElementById('voBtn').textContent='🎤 録音開始';
+  document.getElementById('voBtn').onclick=toggleGlobalRec;
+  showOv('voOv');
+}
+let globalRec=false;
+function toggleGlobalRec(){
+  if(!globalRec){
+    globalRec=true;liveTx='';
+    document.getElementById('voWaves').style.visibility='visible';
+    document.getElementById('voBtn').textContent='■ 停止して送信';
+    const hasSR=('webkitSpeechRecognition'in window)||('SpeechRecognition'in window);
+    if(hasSR){
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      recog=new SR();recog.lang='ja-JP';recog.continuous=true;recog.interimResults=true;
+      recog.onresult=e=>{let f='',it='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)f+=e.results[i][0].transcript;else it+=e.results[i][0].transcript;}if(f)liveTx+=f;document.getElementById('voLive').textContent=liveTx+it;};
+      recog.onerror=()=>{globalRec=false;stopGlobalRec();};recog.start();
+    }else{
+      const demo='今日の売上を報告したいです。クレームの返信文も作ってください。';
+      let i=0;window._gri=setInterval(()=>{if(i<demo.length){liveTx+=demo[i];document.getElementById('voLive').textContent=liveTx;i++;}else clearInterval(window._gri);},60);
+    }
+  }else stopGlobalRec();
+}
+function stopGlobalRec(){
+  globalRec=false;
+  if(recog){recog.stop();recog=null;}
+  if(window._gri){clearInterval(window._gri);window._gri=null;}
+  const tx=liveTx||document.getElementById('voLive').textContent;
+  closeOv('voOv');
+  if(tx&&tx!=='ボタンを押して録音を開始してください'){
+    document.getElementById('inp').value=tx;
+    send();
+  }
+}
+
+// ── DAILY REPORT ──────────────────────────────────────────
+const drItems=[
+  {id:'sales',  icon:'💰',label:'売上・客数',    ex:'例：「今日の売上は48万円、客数130人。ランチが好調でした」'},
+  {id:'staff',  icon:'👥',label:'スタッフ状況',   ex:'例：「山田さんが早退。田中さんが補ってくれた」'},
+  {id:'special',icon:'🔔',label:'特記事項・トラブル',ex:'例：「15時にクレーム1件。提供が遅かったとの指摘」'},
+  {id:'food',   icon:'🥩',label:'食材・仕込み',   ex:'例：「牛肉の在庫が少ない。明日発注が必要」'},
+  {id:'tomorrow',icon:'📋',label:'明日の準備・課題',ex:'例：「明日は団体予約2件。ホール1名追加したい」'},
+  {id:'message',icon:'💬',label:'本部へのメッセージ',ex:'例：「新メニューの反応が良好。継続をお願いします」'},
+];
+let drData={};
+function initDR(){
+  drData={};
+  const body=document.getElementById('drBody');body.innerHTML='';
+  drItems.forEach(item=>{
+    const s=document.createElement('div');s.className='dr-sec';
+    s.innerHTML=`
+      <div class="dr-sec-hdr">
+        <div class="dr-lbl">${item.icon} ${item.label}</div>
+        <button class="dr-vbtn" onclick="startDrVoice('${item.id}','${item.label}','${item.ex}')">🎤 音声入力</button>
+      </div>
+      <div class="dr-ex">${item.ex}</div>
+      <textarea class="dr-ta" id="dri-${item.id}" rows="2" placeholder="${item.label}を入力..."
+        oninput="drChange('${item.id}',this.value)"></textarea>
+      <div class="dr-st empty" id="drst-${item.id}">○ 未入力</div>`;
+    body.appendChild(s);
+  });
+  updateDrProg();
+}
+function drChange(id,val){
+  drData[id]=val;
+  const ta=document.getElementById('dri-'+id);
+  const st=document.getElementById('drst-'+id);
+  if(val.trim()){ta.classList.add('filled');st.className='dr-st ok';st.textContent='✓ 入力済み';}
+  else{ta.classList.remove('filled');st.className='dr-st empty';st.textContent='○ 未入力';}
+  updateDrProg();
+}
+function updateDrProg(){
+  const n=Object.values(drData).filter(v=>v&&v.trim()).length;
+  document.getElementById('drProg').textContent=`${n}/${drItems.length} 完了`;
+}
+async function genReport(){
+  const filled=drItems.filter(i=>drData[i.id]&&drData[i.id].trim());
+  if(!filled.length){alert('少なくとも1項目を入力してください');return;}
+  closeOv('drOv');
+  switchScreen('chat',document.querySelectorAll('.tab')[1]);
+  const prompt='以下の情報から飲食店の日報を作成してください：\n'+drItems.filter(i=>drData[i.id]).map(i=>`■${i.label}：${drData[i.id]}`).join('\n');
+  hist.push({role:'user',content:prompt});
+  showTyping();document.getElementById('stTxt').textContent='● 日報生成中...';
+  await new Promise(r=>setTimeout(r,900));
+  removeTyping();
+  const salesVal=drData.sales||'未入力';
+  const staffVal=drData.staff||'通常通り';
+  const specialVal=drData.special||'特になし';
+  const foodVal=drData.food||'特になし';
+  const tomorrowVal=drData.tomorrow||'特になし';
+  const msgVal=drData.message||'特になし';
+  const today=new Date();
+  const dateStr=`${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日`;
+  const rep=`📝 **日報が完成しました！**\n\n【${dateStr}】渋谷本店\n\n■ 売上・客数\n${salesVal}\n\n■ スタッフ状況\n${staffVal}\n\n■ 特記事項・トラブル\n${specialVal}\n\n■ 食材・仕込み状況\n${foodVal}\n\n■ 明日の準備・課題\n${tomorrowVal}\n\n■ 本部へのメッセージ\n${msgVal}\n\n以上、ご確認よろしくお願いします。\n渋谷本店 店長`;
+  addAI(rep,['本部に送信する','修正する','PDFで保存']);
+  document.getElementById('stTxt').textContent='● オンライン — 渋谷本店';
+}
+
+// ── SHIFT ─────────────────────────────────────────────────
+function shTab(id,el){
+  document.querySelectorAll('.stab').forEach(t=>t.classList.remove('on'));el.classList.add('on');
+  ['stReq','stDraft','stDone'].forEach(i=>document.getElementById(i).style.display='none');
+  const map={req:'stReq',draft:'stDraft',done:'stDone'};
+  document.getElementById(map[id]).style.display='block';
+}
+function sendReq(){event.target.textContent='✅ 送信済み';event.target.style.background='#E8FAF0';event.target.style.color='#046c35';}
+function ec(el){const ns=['山田','田中','李','鈴木',''];const i=ns.indexOf(el.textContent.trim());const n=ns[(i+1)%ns.length];el.textContent=n;el.className='sgc'+(n?' filled':'');}
+
+// ── CLAIMS ────────────────────────────────────────────────
+const clData={
+  instant:[
+    {id:'ci1',icon:'😡',title:'料理が全然来ない（テーブル8番 激怒中）',time:'たった今',
+     body:'注文から45分経過。3名グループ。「もう帰る」と声を荒げている。',
+     pts:['誠意を持ってすぐ謝罪する','料理の状況を確認してから報告する','解決策（割引・ドリンク）を提案する'],
+     scripts:[{label:'謝罪スクリプト（即席）',text:'申し訳ございません。ただいまご確認いたします。大変お待たせしてしまい、誠に恐れ入ります。'},
+      {label:'提供遅延の場合',text:'ご注文のお料理があと〇分でご提供できます。お待たせのお詫びとして、ドリンク1杯をサービスさせていただけますでしょうか。'},
+      {label:'お帰りになる場合',text:'本日は大変不快な思いをさせてしまい、誠に申し訳ございませんでした。次回ご来店の際は必ずご満足いただけるよう努めます。'}]},
+    {id:'ci2',icon:'🤢',title:'料理に異物が入っていたとの訴え（テーブル3番）',time:'5分前',
+     body:'パスタに黒い異物が混入しているとの指摘。現在確認中。',
+     pts:['まず謝罪し、料理をお下げする','厨房責任者に報告・調査する','交換または返金の判断をする'],
+     scripts:[{label:'第一声',text:'大変申し訳ございません。すぐに確認させていただきます。まず料理をお下げし、担当者がご説明に参ります。'},
+      {label:'交換対応',text:'大変失礼いたしました。新しいお料理をすぐにお作りいたします。二度とこのようなことがないよう徹底いたします。'}]},
+  ],
+  mail:[
+    {id:'cm1',icon:'⭐',title:'食べログ★2「待ち時間が長すぎ」',time:'昨日 21:30',
+     body:'「土曜ランチで1時間待たされた。スタッフの対応も謝罪もなく残念。2度と行かない。」',
+     templates:[{type:'基本返信',body:'この度は当店でのお食事の際に、大変長いお時間をお待たせしてしまいましたこと、誠に申し訳ございませんでした。ご指摘を真摯に受け止め、サービスの改善に努めてまいります。またの機会にぜひご来店いただけますよう、スタッフ一同心よりお待ち申し上げております。'},{type:'改善策付き返信',body:'この度はご不便をおかけしましたことを深くお詫び申し上げます。ご指摘を受け、繁忙時間帯のスタッフ配置とお客様へのご案内方法を見直しました。次回ご来店の際には改善された対応でお迎えできると存じます。'}]},
+    {id:'cm2',icon:'💸',title:'メール「料金が思ったより高かった」',time:'今日 09:15',
+     body:'「コース料理注文時にメニューにない追加料金が発生。事前説明がなく不満。」',
+     templates:[{type:'料金説明テンプレ',body:'この度はご不満をおかけしましたことをお詫び申し上げます。追加料金につきましてご説明が不十分でしたことを反省しております。今後は事前に明確にご説明するよう徹底いたします。'}]},
+  ],
+  call:[
+    {id:'cc1',icon:'📞',title:'電話クレーム後のフォロー',time:'1時間前',
+     body:'田村様よりお電話。昨日の料理に魚の骨が残っていた。電話でのお詫び済み。フォローメールの約束。',
+     templates:[{type:'フォローアップメール',body:'先ほどはお電話にてご連絡いただきありがとうございました。昨日お召し上がりいただきました料理に骨が残っておりましたこと、重ねてお詫び申し上げます。調理工程を見直し、魚料理の骨取り作業を徹底いたします。'}]},
+  ],
+};
+function initClaims(){
+  const body=document.getElementById('clBody');body.innerHTML='';
+  // tabs
+  const ctabs=document.createElement('div');ctabs.className='ctabs';
+  ctabs.innerHTML=`<div class="ctab on-i" onclick="clTab('instant',this)">🚨 即対応(${clData.instant.length})</div>
+    <div class="ctab" onclick="clTab('mail',this)">✉️ メール(${clData.mail.length})</div>
+    <div class="ctab" onclick="clTab('call',this)">📞 電話後(${clData.call.length})</div>`;
+  body.appendChild(ctabs);
+  const sections={};
+  ['instant','mail','call'].forEach(type=>{
+    const sec=document.createElement('div');sec.id='cSec-'+type;
+    if(type!=='instant')sec.style.display='none';
+    if(type==='instant'){
+      const banner=document.createElement('div');
+      banner.style.cssText='background:#FFEEED;border-radius:9px;padding:8px 10px;margin-bottom:9px;font-size:10px;color:var(--red);border:1px solid rgba(255,59,48,.2)';
+      banner.textContent='🚨 今この瞬間に対応が必要なクレームです。スクリプトを使って即座に対応してください。';
+      sec.appendChild(banner);
+    }
+    clData[type].forEach(c=>{
+      const card=document.createElement('div');card.className='cc';
+      card.innerHTML=`<div class="cc-hdr"><div class="cc-ico">${c.icon}</div><div class="cc-ttl">${c.title}</div><div class="cc-tm">${c.time}</div></div>
+        <div class="cc-bod">${c.body.substring(0,70)}...</div>
+        <div class="cc-btns">
+          <button class="cc-ab go" onclick="openCd('${c.id}','${type}')">🤖 AI対応を見る</button>
+          <button class="cc-ab tmpl" onclick="openCd('${c.id}','${type}')">📋 テンプレ</button>
+        </div>`;
+      sec.appendChild(card);
+    });
+    if(!clData[type].length){sec.innerHTML+=`<div style="text-align:center;padding:20px;color:var(--dim);font-size:11px">現在このカテゴリのクレームはありません ✅</div>`;}
+    body.appendChild(sec);sections[type]=sec;
+  });
+  window._clSecs=sections;
+}
+function clTab(type,el){
+  document.querySelectorAll('.ctab').forEach(t=>t.classList.remove('on-i','on-m','on-c'));
+  el.classList.add({instant:'on-i',mail:'on-m',call:'on-c'}[type]);
+  ['instant','mail','call'].forEach(t=>{const s=document.getElementById('cSec-'+t);if(s)s.style.display=t===type?'block':'none';});
+}
+function openCd(id,type){
+  const all=[...clData.instant,...clData.mail,...clData.call];
+  const c=all.find(x=>x.id===id);if(!c)return;
+  document.getElementById('cdTitle').textContent=c.icon+' '+c.title;
+  const body=document.getElementById('cdBody');body.innerHTML='';
+  // situation
+  const sit=document.createElement('div');sit.className='cd-sit';
+  sit.innerHTML=`<div class="cd-sit-t">📋 状況の詳細</div><div class="cd-sit-b">${c.body.replace(/\n/g,'<br>')}</div>`;
+  body.appendChild(sit);
+  // points
+  if(c.pts){
+    const pts=document.createElement('div');pts.className='cd-pts';
+    pts.innerHTML=`<div class="cd-pts-t">💡 対応のポイント</div>`+c.pts.map(p=>`<div class="cd-pt">${p}</div>`).join('');
+    body.appendChild(pts);
+  }
+  // scripts or templates
+  const scLabel=document.createElement('div');
+  scLabel.style.cssText='font-size:10px;font-weight:700;color:var(--tm);margin-bottom:6px';
+  scLabel.textContent=c.scripts?'🗣️ 即対応スクリプト':'📧 返信テンプレート';
+  body.appendChild(scLabel);
+  const items=c.scripts||c.templates||[];
+  const scDiv=document.createElement('div');scDiv.className='cd-scripts';
+  items.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='cd-sc'+(i===0?' sel':'');
+    d.innerHTML=`<div class="cd-sc-lbl">${s.label||s.type}</div><div class="cd-sc-txt">${s.text||s.body}</div>`;
+    d.onclick=()=>{document.querySelectorAll('.cd-sc').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');document.getElementById('cdEdit').value=s.text||s.body;};
+    scDiv.appendChild(d);
+  });
+  body.appendChild(scDiv);
+  // edit area
+  const ea=document.createElement('div');
+  const firstText=items[0]?.text||items[0]?.body||'';
+  ea.innerHTML=`<div style="font-size:10px;font-weight:700;color:var(--tm);margin-bottom:5px;margin-top:10px">✏️ カスタマイズして${c.scripts?'対応':'送信'}する</div>
+    <textarea class="cd-edit" id="cdEdit" rows="4">${firstText}</textarea>
+    <div class="cd-foot">
+      <button class="cd-cancel" onclick="closeCd()">戻る</button>
+      <button class="cd-send" onclick="doneCd('${id}')">📤 ${c.scripts?'対応済みにする':'返信を送信する'}</button>
+    </div>`;
+  body.appendChild(ea);
+  document.getElementById('cdOv').classList.add('show');
+}
+function closeCd(){document.getElementById('cdOv').classList.remove('show');}
+function doneCd(id){closeCd();closeOv('clOv');switchScreen('chat',document.querySelectorAll('.tab')[1]);addUser('クレーム対応を完了しました');setTimeout(()=>addAI('✅ 対応記録を保存しました。',['クレーム傾向を分析する','本部に報告する']),400);}
+
+// ── MANUAL ────────────────────────────────────────────────
+const manData=[
+  {icon:'📅',label:'有給・休暇制度',items:[
+    {title:'年次有給休暇の付与日数',preview:'入社6ヶ月後に10日付与。以降最大20日まで増加。',content:`■ 年次有給休暇の付与\n入社後6ヶ月間継続勤務し、全労働日の8割以上出勤した場合に10日付与。\n以降は勤続年数に応じて最大20日まで増加します。\n\n■ 申請方法\n希望日の1週間前までに店長に口頭または申請書で申し出てください。\n\n■ 半日有給\n本人申請により半日単位での取得が可能です。\n\n■ 注意事項\n繁忙期（年末年始・GW・お盆）は時季変更権を行使する場合があります。`},
+    {title:'特別休暇（慶弔など）',preview:'結婚・忌引き等の特別休暇制度。',content:`■ 特別休暇の種類と日数\n・結婚休暇：本人 5日間\n・忌引き休暇：配偶者・親 5日、祖父母・兄弟姉妹 3日\n・育児・介護休業：法令に基づき取得可\n\n■ 申請方法\n事前に店長へ報告し、証明書（結婚証明書・会葬礼状等）を提出してください。`},
+  ]},
+  {icon:'💰',label:'給与・残業',items:[
+    {title:'残業代の計算方法',preview:'法定時間外は時給の1.25倍。深夜は1.5倍。',content:`■ 残業手当\n・法定時間外（週40時間超）：通常賃金の1.25倍\n・法定休日労働：通常賃金の1.35倍\n・深夜労働（22時〜翌5時）：通常賃金の1.25倍\n・深夜残業（時間外×深夜）：通常賃金の1.5倍\n\n■ 申請方法\nタイムカードに記録された時間を基に自動計算されます。\n残業が発生する場合は事前に店長の承認が必要です。`},
+    {title:'給与支払い日・控除',preview:'毎月25日払い。各種控除の内訳。',content:`■ 給与支払日\n毎月25日（土日祝の場合は前営業日）\n\n■ 主な控除項目\n・健康保険料\n・厚生年金保険料\n・雇用保険料\n・所得税（源泉徴収）\n・住民税（特別徴収）\n\n■ 給与明細\n給与明細は毎月20日頃に会社指定のシステムで確認できます。`},
+  ]},
+  {icon:'🧼',label:'衛生管理',items:[
+    {title:'食品衛生の基本ルール',preview:'手洗い・温度管理・交差汚染防止の徹底。',content:`■ 手洗いの徹底\n・調理前後、トイレ後、生食材に触れた後は必ず手洗い\n・石鹸で30秒以上洗浄後、ペーパータオルで拭き取る\n\n■ 温度管理\n・冷蔵保存：10℃以下　冷凍保存：-15℃以下\n・加熱調理：中心温度75℃以上（一部85℃以上）\n\n■ 交差汚染防止\n・生食材と調理済み食品はまな板・包丁を分ける\n・色分けされた器具を正しく使用する`},
+    {title:'アレルギー対応',preview:'8大アレルゲンの確認と対応手順。',content:`■ 8大アレルゲン（表示義務）\n小麦・蕎麦・卵・乳・落花生・えび・かに・くるみ\n\n■ お客様からアレルギーの申告があった場合\n1. 申告内容を復唱して確認する\n2. キッチンスタッフに必ず伝える\n3. 使用食材を確認し、リスクがある場合は提供を断る\n4. 調理器具・油の共用に注意する\n\n■ 緊急時\nアナフィラキシーの症状（じんましん・呼吸困難等）が出た場合は直ちに119番通報。`},
+  ]},
+  {icon:'👥',label:'スタッフ・労務',items:[
+    {title:'遅刻・欠勤の連絡方法',preview:'シフト開始1時間前までに連絡必須。',content:`■ 遅刻・欠勤の連絡\n・シフト開始時刻の1時間前までに店長に直接電話する（LINEのみは不可）\n・やむを得ない事情を除き、当日の無断欠勤は厳しく対応します\n\n■ 遅刻・欠勤が多い場合\n月3回以上の遅刻または欠勤が続く場合は面談を実施します。\n\n■ 代替スタッフの手配\n原則として本人が代替を探す努力をすること。困難な場合は店長に相談。`},
+    {title:'ハラスメント防止方針',preview:'パワハラ・セクハラは厳禁。相談窓口あり。',content:`■ 禁止行為\n・パワーハラスメント（業務上不必要な暴言・無視等）\n・セクシャルハラスメント（性的な発言・接触等）\n・マタニティハラスメント\n\n■ 相談窓口\n社内：人事担当（匿名可）\n社外：厚生労働省「総合労働相談コーナー」\n\n■ 対応\n申告があった場合は速やかに調査を行い、確認された場合は懲戒処分の対象となります。`},
+  ]},
+  {icon:'🔥',label:'緊急時対応',items:[
+    {title:'火災・地震時の対応',preview:'避難経路の確認と初期消火の判断。',content:`■ 火災発生時\n1. 「火事だ！」と大声で知らせる\n2. 119番通報\n3. お客様を避難誘導（非常口へ）\n4. 初期消火は炎が小さい場合のみ\n5. 煙が充満したら姿勢を低くして避難\n\n■ 地震発生時\n1. 机・カウンター下に身を隠す\n2. 火を使っている場合は揺れが収まってから消す\n3. お客様の安全確認・避難誘導\n4. ガスの元栓を閉める\n\n■ 集合場所\n店舗裏の駐車場`},
+  ]},
+];
+function initManual(){
+  const body=document.getElementById('manBody');body.innerHTML='';
+  manData.forEach(cat=>{
+    const div=document.createElement('div');div.className='man-cat';
+    div.innerHTML=`<div class="man-cat-hdr" onclick="toggleCat(this.parentElement)">
+      <span class="man-cat-icon">${cat.icon}</span>
+      <span class="man-cat-label">${cat.label}</span>
+      <span class="man-cat-arrow">›</span>
+    </div>
+    <div class="man-items">`+cat.items.map(item=>`
+      <div class="man-item" onclick="openManDetail('${encodeURIComponent(item.title)}','${encodeURIComponent(item.content)}')">
+        <div class="man-item-title">📄 ${item.title}</div>
+        <div class="man-item-preview">${item.preview}</div>
+      </div>`).join('')+`</div>`;
+    body.appendChild(div);
+  });
+}
+function toggleCat(el){el.classList.toggle('open');}
+function openManDetail(t,c){
+  document.getElementById('mdTitle').textContent=decodeURIComponent(t);
+  document.getElementById('mdBody').innerHTML=`<div class="md-tag">📖 規則・マニュアル</div><div class="md-content">${decodeURIComponent(c)}</div>`;
+  document.getElementById('manDetailOv').classList.add('show');
+}
+function closeManDetail(){document.getElementById('manDetailOv').classList.remove('show');}
+</script>
+</body>
+</html>
