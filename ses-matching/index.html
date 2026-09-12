@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SES マッチングシステム</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pri:#185FA5;--pri-d:#12497f;--pri-l:#EEF4FB;
+  --ok:#06A65B;--ok-l:#E8F8F0;
+  --warn:#E8890C;--warn-l:#FFF6EA;
+  --ng:#D93A2B;--ng-l:#FDEDEB;
+  --pur:#7B5AD9;--pur-l:#F2EEFD;
+  --bg:#f4f6f8;--card:#fff;
+  --tm:#1a1f26;--mid:#5a646e;--dim:#96a0aa;--line:#e3e8ed;
+  --sh:0 1px 3px rgba(16,32,48,.10);
+  --sh-l:0 6px 24px rgba(16,32,48,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--tm);font-size:13px;line-height:1.6}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:inherit}
+input,select,textarea{font-family:inherit;font-size:13px}
+a{color:var(--pri)}
+
+/* ── LAYOUT ───────────────────────────────── */
+.app{display:flex;min-height:100vh}
+.side{width:208px;flex-shrink:0;background:#10243a;color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.side-logo{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.10)}
+.side-logo b{font-size:15px;font-weight:700;letter-spacing:.02em;display:block}
+.side-logo span{font-size:10px;color:rgba(255,255,255,.55)}
+.side-nav{flex:1;padding:8px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:8px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.72);width:100%;text-align:left;transition:.14s}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.on{background:var(--pri);color:#fff;font-weight:700}
+.nav-ico{font-size:15px;width:18px;text-align:center}
+.nav-badge{margin-left:auto;background:rgba(255,255,255,.18);border-radius:9px;padding:0 6px;font-size:10px;font-weight:700}
+.nav-item.on .nav-badge{background:rgba(255,255,255,.28)}
+.side-foot{padding:10px 12px;border-top:1px solid rgba(255,255,255,.10);font-size:10px;color:rgba(255,255,255,.45);display:flex;flex-direction:column;gap:6px}
+.side-foot button{font-size:10.5px;color:rgba(255,255,255,.7);text-align:left;text-decoration:underline}
+.side-foot button:hover{color:#fff}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{background:#fff;border-bottom:1px solid var(--line);padding:13px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+.topbar h1{font-size:17px;font-weight:700}
+.topbar .sub{font-size:11px;color:var(--dim)}
+.topbar .spacer{flex:1}
+.content{padding:18px 22px 48px;max-width:1360px;width:100%}
+
+/* ── BUTTONS ──────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:600;background:var(--pri);color:#fff;transition:.14s;white-space:nowrap}
+.btn:hover{background:var(--pri-d)}
+.btn.ghost{background:#fff;color:var(--pri);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--pri-l)}
+.btn.sm{padding:4px 10px;font-size:11.5px;border-radius:6px}
+.btn.ok{background:var(--ok)}.btn.ok:hover{background:#05904f}
+.btn.gray{background:#fff;color:var(--mid);border:1px solid var(--line)}
+.btn.gray:hover{background:#f4f6f8}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── CARDS / GRID ─────────────────────────── */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh)}
+.card-hd{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.card-hd h2{font-size:13.5px;font-weight:700}
+.card-hd .spacer{flex:1}
+.card-bd{padding:14px 16px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px;box-shadow:var(--sh)}
+.kpi-lb{font-size:11px;color:var(--mid);display:flex;align-items:center;gap:5px;margin-bottom:5px}
+.kpi-v{font-size:24px;font-weight:700;line-height:1.2}
+.kpi-v small{font-size:12px;font-weight:600;color:var(--mid);margin-left:2px}
+.kpi-sub{font-size:10.5px;color:var(--dim);margin-top:2px}
+
+/* ── TABLE ────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10.5px;font-weight:700;color:var(--mid);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:#fafbfc;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tbody tr{transition:.12s}
+.tbl tbody tr:hover{background:var(--pri-l)}
+.tbl tbody tr.clickable{cursor:pointer}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-main{font-size:12.5px;font-weight:600}
+.t-sub{font-size:10.5px;color:var(--dim)}
+.empty{padding:34px 16px;text-align:center;color:var(--dim);font-size:12px}
+
+/* ── BADGES / CHIPS ───────────────────────── */
+.bdg{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.b-blue{background:var(--pri-l);color:var(--pri)}
+.b-green{background:var(--ok-l);color:#05713f}
+.b-amber{background:var(--warn-l);color:#9a5a00}
+.b-red{background:var(--ng-l);color:var(--ng)}
+.b-pur{background:var(--pur-l);color:#563bab}
+.b-gray{background:#f0f2f5;color:var(--mid)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:10.5px;padding:2px 8px;border-radius:5px;background:#f0f2f5;color:var(--mid);white-space:nowrap}
+.chip.hit{background:var(--ok-l);color:#05713f;font-weight:700}
+.chip.miss{background:var(--ng-l);color:var(--ng);font-weight:700;text-decoration:line-through}
+.chip.want{background:var(--pri-l);color:var(--pri)}
+
+/* ── FILTER BAR ───────────────────────────── */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%}
+.fld label{font-size:10px;color:var(--mid);font-weight:600}
+.inp{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--tm);min-width:110px;max-width:100%;transition:.14s}
+.inp:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(24,95,165,.12)}
+.inp.wide{min-width:230px}
+textarea.inp{min-height:62px;resize:vertical;width:100%}
+
+/* ── MATCH SCORE ──────────────────────────── */
+.score{display:flex;align-items:center;gap:8px}
+.score-ring{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;color:#fff}
+.sr-a{background:linear-gradient(135deg,#06A65B,#00d07a)}
+.sr-b{background:linear-gradient(135deg,#185FA5,#3f8ad6)}
+.sr-c{background:linear-gradient(135deg,#E8890C,#ffb547)}
+.sr-d{background:#b6bfc8}
+.bars{display:flex;flex-direction:column;gap:3px;min-width:180px}
+.bar-row{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--mid)}
+.bar-lb{width:62px;flex-shrink:0}
+.bar-wrap{flex:1;display:block;height:5px;background:#eef1f4;border-radius:3px;overflow:hidden}
+.bar{display:block;height:100%;border-radius:3px;background:var(--pri)}
+.bar.full{background:var(--ok)}
+.bar.low{background:var(--warn)}
+.bar.zero{background:var(--ng)}
+.bar-v{width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.reasons{display:flex;flex-direction:column;gap:3px;font-size:11px}
+.reason{display:flex;gap:5px;align-items:flex-start}
+.reason .ic{flex-shrink:0}
+.reason.good{color:#05713f}.reason.bad{color:var(--ng)}.reason.note{color:var(--mid)}
+
+/* ── PIPELINE ─────────────────────────────── */
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(158px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.pipe-col{background:#eef1f4;border-radius:10px;padding:8px;min-width:158px}
+.pipe-hd{font-size:11px;font-weight:700;color:var(--mid);display:flex;justify-content:space-between;padding:2px 4px 8px}
+.pipe-card{background:#fff;border-radius:9px;padding:9px 10px;box-shadow:var(--sh);margin-bottom:7px;cursor:pointer;border-left:3px solid var(--pri);transition:.14s}
+.pipe-card:hover{box-shadow:var(--sh-l);transform:translateY(-1px)}
+.pipe-card.won{border-left-color:var(--ok)}
+.pipe-card.lost{border-left-color:#b6bfc8;opacity:.66}
+.pc-t{font-size:11.5px;font-weight:700;margin-bottom:2px;line-height:1.35}
+.pc-s{font-size:10px;color:var(--dim)}
+.pipe-empty{font-size:10.5px;color:var(--dim);text-align:center;padding:14px 4px}
+
+/* ── MODAL / DRAWER ───────────────────────── */
+.ov{position:fixed;inset:0;background:rgba(12,22,34,.42);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.ov.show{display:flex}
+.modal{background:#fff;border-radius:14px;box-shadow:var(--sh-l);width:100%;max-width:680px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.modal.lg{max-width:900px}
+.mo-hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.mo-hd h2{font-size:15px;font-weight:700;flex:1;line-height:1.35}
+.mo-x{font-size:20px;color:var(--dim);width:28px;height:28px;border-radius:7px;flex-shrink:0}
+.mo-x:hover{background:#f0f2f5;color:var(--tm)}
+.mo-bd{padding:16px 18px;overflow-y:auto}
+.mo-ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;background:#fafbfc}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.form-grid .full{grid-column:1/-1}
+.form-grid .fld .inp{width:100%;min-width:0}
+.hint{font-size:10px;color:var(--dim);margin-top:2px}
+.err{font-size:11px;color:var(--ng);font-weight:600;margin-bottom:10px;display:none}
+.err.show{display:block}
+
+/* ── DETAIL ───────────────────────────────── */
+.dl{display:grid;grid-template-columns:96px 1fr;gap:7px 12px;font-size:12px}
+.dl dt{color:var(--mid);font-size:11px;font-weight:600;padding-top:1px}
+.dl dd{color:var(--tm)}
+.sec-t{font-size:11px;font-weight:700;color:var(--mid);margin:16px 0 7px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.sec-t:first-child{margin-top:0}
+
+/* ── TOAST ────────────────────────────────── */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#10243a;color:#fff;padding:11px 20px;border-radius:10px;font-size:12.5px;font-weight:600;box-shadow:var(--sh-l);opacity:0;transition:.25s;z-index:90;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:900px){
+  .app{flex-direction:column}
+  .side{width:100%;height:auto;position:static;flex-direction:row;align-items:center;overflow-x:auto}
+  .side-logo{border-bottom:none;border-right:1px solid rgba(255,255,255,.1);white-space:nowrap;padding:10px 14px}
+  .side-nav{display:flex;gap:4px;padding:6px}
+  .nav-item{white-space:nowrap;padding:7px 10px}
+  .side-foot{display:none}
+  .content{padding:14px 12px 40px}
+  .topbar{padding:11px 14px}
+  .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── SIDEBAR ─────────────────────────── -->
+  <nav class="side">
+    <div class="side-logo">
+      <b>SES Matching</b>
+      <span>技術者 × 案件 マッチング</span>
+    </div>
+    <div class="side-nav" id="nav"></div>
+    <div class="side-foot">
+      <button onclick="exportJson()">データをエクスポート</button>
+      <button onclick="resetData()">デモデータに戻す</button>
+      <span id="savedAt">—</span>
+    </div>
+  </nav>
+
+  <!-- ── MAIN ────────────────────────────── -->
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pgTitle">ダッシュボード</h1>
+        <div class="sub" id="pgSub"></div>
+      </div>
+      <div class="spacer"></div>
+      <div id="pgActions"></div>
+    </header>
+    <main class="content" id="view"></main>
+  </div>
+</div>
+
+<!-- ── MODAL ─────────────────────────────── -->
+<div class="ov" id="modalOv" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal">
+    <div class="mo-hd">
+      <h2 id="moTitle"></h2>
+      <button class="mo-x" onclick="closeModal()" aria-label="閉じる">×</button>
+    </div>
+    <div class="mo-bd" id="moBody"></div>
+    <div class="mo-ft" id="moFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* =========================================================
+   SES マッチングシステム
+   - 案件 / 技術者 を登録し、スコアリングでマッチングする
+   - データは localStorage に保存（バックエンド不要のデモ）
+   ========================================================= */
+
+const STORE_KEY = 'ses-matching-v1';
+let DB = { projects: [], engineers: [], proposals: [], seq: 1 };
+
+/* ── 汎用ユーティリティ ───────────────────── */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const nl2br = s => esc(s).replace(/\n/g, '<br>');
+const uid = p => p + '-' + (DB.seq++);
+const today = () => new Date();
+const ymd = d => (d instanceof Date ? d : new Date(d)).toISOString().slice(0, 10);
+const jpDate = s => s ? s.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1/$2/$3') : '—';
+const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const money = n => '¥' + Number(n).toLocaleString('ja-JP');
+const man = n => n + '万';
+const uniq = a => [...new Set(a)];
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ── スキル正規化（表記ゆれ吸収） ─────────── */
+const SKILL_ALIAS = {
+  js: 'javascript', ts: 'typescript', node: 'nodejs', 'node.js': 'nodejs',
+  'next.js': 'nextjs', 'nuxt.js': 'nuxtjs', 'vue.js': 'vue', 'react.js': 'react',
+  k8s: 'kubernetes', 'c#': 'csharp', '.net': 'dotnet', 'asp.net': 'dotnet',
+  postgres: 'postgresql', psql: 'postgresql', 'sql server': 'sqlserver',
+  springboot: 'spring', 'spring boot': 'spring', 'ruby on rails': 'rails',
+  gcp: 'googlecloud', 'google cloud': 'googlecloud', 'aws': 'aws',
+  'オラクル': 'oracle', 'ジャバ': 'java', 'パイソン': 'python',
+};
+function normSkill(s) {
+  let k = String(s || '').trim().toLowerCase().replace(/[\s　_/]/g, '');
+  if (SKILL_ALIAS[k]) return SKILL_ALIAS[k];
+  const raw = String(s || '').trim().toLowerCase();
+  if (SKILL_ALIAS[raw]) return SKILL_ALIAS[raw];
+  return k.replace(/[.\-]/g, '');
+}
+/** 技術者スキル配列が要求スキルを満たすか（部分一致も許容） */
+function hasSkill(engSkills, req) {
+  const r = normSkill(req);
+  if (!r) return false;
+  return engSkills.some(s => {
+    const e = normSkill(s);
+    if (e === r) return true;
+    if (r.length >= 3 && e.includes(r)) return true;
+    if (e.length >= 3 && r.includes(e)) return true;
+    return false;
+  });
+}
+function splitSkills(text) {
+  return String(text || '').split(/[,、\n]/).map(s => s.trim()).filter(Boolean);
+}
+
+/* ── マスタ ───────────────────────────────── */
+const PJ_STATUS = ['募集中', '選考中', '充足', 'クローズ'];
+const EN_STATUS = ['待機中', '営業中', '稼働中', '退職'];
+const REMOTE = ['フルリモート', '一部リモート', '常駐'];
+const FLOW = ['エンド直', '元請直', '1次請け', '2次請け'];
+const AREAS = ['東京', '神奈川', '埼玉', '千葉', '大阪', '名古屋', '福岡', '札幌', 'リモートのみ'];
+const JP_LEVEL = ['ネイティブ', 'ビジネス', '日常会話'];
+const JP_RANK = { 'ネイティブ': 3, 'ビジネス': 2, '日常会話': 1 };
+const PROPOSAL_STATUS = ['提案中', '書類選考', '面談調整', '面談済', '成約', '見送り'];
+const STATUS_BADGE = {
+  '募集中': 'b-green', '選考中': 'b-blue', '充足': 'b-gray', 'クローズ': 'b-gray',
+  '待機中': 'b-green', '営業中': 'b-blue', '稼働中': 'b-amber', '退職': 'b-gray',
+  '提案中': 'b-blue', '書類選考': 'b-blue', '面談調整': 'b-pur', '面談済': 'b-pur',
+  '成約': 'b-green', '見送り': 'b-gray',
+};
+
+/* ── デモ初期データ ───────────────────────── */
+function seedData() {
+  const base = new Date(); base.setHours(0, 0, 0, 0);
+  const plus = n => { const d = new Date(base); d.setDate(d.getDate() + n); return ymd(d); };
+
+  const projects = [
+    ['大手ECサイト バックエンド刷新', '株式会社リテイルネクスト', 'ソフトバンク系SIer', ['Java', 'Spring', 'AWS'], ['Docker', 'MySQL'], 65, 80, '東京', '一部リモート', plus(19), '6ヶ月〜（延長可）', 2, 3, '1次請け', true, 'ビジネス', '既存モノリスのマイクロサービス化。設計から参画いただけるバックエンドエンジニアを募集。'],
+    ['SaaSプロダクト フロントエンド開発', 'クラウドワークス・テック', '自社サービス', ['React', 'TypeScript'], ['Next.js', 'GraphQL'], 70, 85, '東京', 'フルリモート', plus(5), '長期', 1, 3, 'エンド直', true, 'ビジネス', 'BtoB SaaS の新規画面開発。フルリモート・フルフレックス。'],
+    ['物流DX データ基盤構築', '日本ロジスティクス', '大手物流', ['Python', 'AWS', 'SQL'], ['Snowflake', 'Airflow'], 75, 95, '東京', '一部リモート', plus(33), '12ヶ月', 1, 5, '元請直', true, 'ビジネス', 'データレイク構築とETLパイプライン設計。データエンジニア経験必須。'],
+    ['金融系 勘定系システム 保守開発', 'エフエス情報システム', 'メガバンク', ['Java', 'Oracle'], ['COBOL', 'JP1'], 55, 70, '東京', '常駐', plus(12), '6ヶ月', 3, 3, '2次請け', false, 'ネイティブ', '大手町常駐。金融系の業務知識があれば尚可。セキュリティ規定により日本国籍のみ。'],
+    ['通信キャリア インフラ運用自動化', 'ネットワークソリューションズ', '大手通信', ['AWS', 'Terraform', 'Kubernetes'], ['Go', 'Linux'], 68, 82, '東京', '一部リモート', plus(26), '12ヶ月', 2, 4, '1次請け', true, 'ビジネス', 'IaC によるインフラ構築自動化。SRE 的な動きを期待。'],
+    ['医療系Webアプリ 機能改修', 'メディカルITパートナーズ', '医療法人', ['PHP', 'Laravel', 'MySQL'], ['Vue'], 50, 62, '神奈川', '一部リモート', plus(8), '3ヶ月〜', 1, 2, '1次請け', true, '日常会話', '電子カルテ連携Webアプリの改修。リモート週3日可。'],
+    ['製造業 基幹システム刷新 PMO', '中部エンジニアリング', '大手製造', ['PMO', '要件定義'], ['SAP', 'Excel'], 80, 100, '名古屋', '常駐', plus(40), '18ヶ月', 1, 8, '元請直', true, 'ネイティブ', '大規模プロジェクトのPMO支援。ベンダーコントロール経験必須。'],
+    ['官公庁向け 画面開発', 'ガバメントシステムズ', '官公庁', ['Vue', 'TypeScript'], ['Java'], 58, 70, '東京', '常駐', plus(22), '9ヶ月', 2, 2, '2次請け', false, 'ネイティブ', '霞が関常駐。入館手続きの関係で日本国籍の方限定。'],
+    ['スマホアプリ開発（Flutter）', 'モバイルファクトリー', '自社サービス', ['Flutter', 'Dart'], ['Firebase', 'Swift'], 65, 78, '東京', 'フルリモート', plus(2), '6ヶ月', 1, 3, 'エンド直', true, '日常会話', 'iOS/Android 同時リリースの新規アプリ。個人開発経験も歓迎。'],
+    ['損保システム テスト工程支援', 'アシュアランステック', '大手損保', ['テスト設計', 'QA'], ['Selenium'], 45, 55, '東京', '一部リモート', plus(15), '4ヶ月', 4, 1, '2次請け', true, 'ビジネス', 'テスト設計・実施。未経験からのキャリアチェンジ相談可。'],
+  ].map(r => ({
+    id: uid('PJ'), title: r[0], client: r[1], endClient: r[2],
+    mustSkills: r[3], wantSkills: r[4], rateMin: r[5], rateMax: r[6],
+    location: r[7], remote: r[8], startDate: r[9], duration: r[10],
+    positions: r[11], expMin: r[12], flow: r[13], foreignOk: r[14],
+    japanese: r[15], note: r[16], status: '募集中', createdAt: ymd(base),
+  }));
+
+  const engineers = [
+    ['佐藤 拓也', 'サトウ タクヤ', 34, '自社', '', ['Java', 'Spring', 'AWS', 'MySQL', 'Docker'], 9, ['バックエンド', 'リーダー'], 70, plus(14), '東京', '一部リモート', '待機中', 'ネイティブ', '日本', '金融・EC のバックエンド経験が長い。設計から実装まで一気通貫で対応可能。'],
+    ['鈴木 美咲', 'スズキ ミサキ', 29, '自社', '', ['React', 'TypeScript', 'Next.js', 'JavaScript'], 6, ['フロントエンド'], 72, plus(7), '東京', 'フルリモート', '待機中', 'ネイティブ', '日本', 'SaaS のフロント開発経験多数。デザインシステム構築の実績あり。'],
+    ['田中 健一', 'タナカ ケンイチ', 41, '協力会社', 'テックブリッジ株式会社', ['Java', 'Oracle', 'COBOL', 'JP1'], 17, ['バックエンド', 'PL'], 68, plus(21), '東京', '常駐', '営業中', 'ネイティブ', '日本', 'メガバンクの勘定系を10年以上担当。夜間バッチ運用にも精通。'],
+    ['グエン ヴァン ロン', 'グエン ヴァン ロン', 31, '協力会社', 'グローバルITソリューション', ['Python', 'AWS', 'SQL', 'Airflow'], 7, ['データエンジニア'], 74, plus(3), '東京', '一部リモート', '待機中', 'ビジネス', 'ベトナム', 'データ基盤構築の経験豊富。日本語でのドキュメント作成も問題なし。'],
+    ['高橋 涼', 'タカハシ リョウ', 27, '自社', '', ['AWS', 'Terraform', 'Kubernetes', 'Linux', 'Go'], 5, ['インフラ', 'SRE'], 66, plus(30), '東京', '一部リモート', '営業中', 'ネイティブ', '日本', 'IaC と CI/CD の構築が得意。現案件は今月末で終了予定。'],
+    ['伊藤 由紀', 'イトウ ユキ', 36, '自社', '', ['PHP', 'Laravel', 'MySQL', 'Vue'], 11, ['フルスタック'], 58, plus(10), '神奈川', '一部リモート', '待機中', 'ネイティブ', '日本', 'medtech 領域の開発経験あり。要件ヒアリングから対応可能。'],
+    ['渡辺 誠', 'ワタナベ マコト', 47, '協力会社', 'プロジェクトマネジメント研究所', ['PMO', '要件定義', 'Excel', 'SAP'], 22, ['PMO', 'PM'], 92, plus(35), '名古屋', '常駐', '待機中', 'ネイティブ', '日本', '製造業の基幹刷新プロジェクトでPMO経験多数。ベンダーコントロールに強み。'],
+    ['山本 翔太', 'ヤマモト ショウタ', 25, '自社', '', ['Vue', 'TypeScript', 'JavaScript'], 3, ['フロントエンド'], 56, plus(18), '東京', '常駐', '待機中', 'ネイティブ', '日本', '官公庁案件の経験あり。常駐も問題なし。'],
+    ['キム ジス', 'キム ジス', 30, '協力会社', 'アジアテックパートナーズ', ['Flutter', 'Dart', 'Firebase', 'Swift'], 6, ['モバイル'], 68, plus(1), '東京', 'フルリモート', '待機中', 'ビジネス', '韓国', 'iOS/Android 両対応。個人アプリのリリース実績も多数。'],
+    ['中村 明日香', 'ナカムラ アスカ', 32, '自社', '', ['テスト設計', 'QA', 'Selenium', 'SQL'], 8, ['QA'], 52, plus(6), '東京', '一部リモート', '待機中', 'ネイティブ', '日本', '大規模システムのテスト設計リード経験あり。'],
+    ['小林 大輔', 'コバヤシ ダイスケ', 38, '協力会社', 'テックブリッジ株式会社', ['Java', 'Spring', 'AWS', 'Kubernetes'], 13, ['バックエンド', 'アーキテクト'], 85, plus(28), '東京', '一部リモート', '営業中', 'ネイティブ', '日本', 'マイクロサービス化の実績複数。アーキテクト枠を希望。'],
+    ['加藤 里奈', 'カトウ リナ', 26, '自社', '', ['Python', 'Django', 'SQL'], 3, ['バックエンド'], 54, plus(4), '東京', 'フルリモート', '待機中', 'ネイティブ', '日本', 'Web系スタートアップでの開発経験。データ分析にも興味あり。'],
+    ['松本 浩二', 'マツモト コウジ', 44, '協力会社', 'システムクリエイト', ['Java', 'Spring', 'Oracle', 'MySQL'], 19, ['バックエンド', 'PL'], 72, plus(45), '東京', '常駐', '稼働中', 'ネイティブ', '日本', '現在は保険系案件で稼働中。次回の空きは来月末以降。'],
+    ['ラジブ シャルマ', 'ラジブ シャルマ', 33, '協力会社', 'グローバルITソリューション', ['React', 'TypeScript', 'Node.js', 'AWS'], 9, ['フルスタック'], 78, plus(9), 'リモートのみ', 'フルリモート', '待機中', '日常会話', 'インド', 'フルリモート前提。英語ドキュメントベースの開発が得意。'],
+  ].map(r => ({
+    id: uid('EN'), name: r[0], kana: r[1], age: r[2], affiliation: r[3], company: r[4],
+    skills: r[5], expYears: r[6], roles: r[7], desiredRate: r[8], availableFrom: r[9],
+    location: r[10], remotePref: r[11], status: r[12], japanese: r[13], nationality: r[14],
+    note: r[15], createdAt: ymd(base),
+  }));
+
+  const P = t => projects.find(p => p.title.includes(t)).id;
+  const E = n => engineers.find(e => e.name.includes(n)).id;
+  const proposals = [
+    [P('大手EC'), E('佐藤'), '面談調整', 74, '1次面談を来週火曜で調整中。'],
+    [P('大手EC'), E('小林'), '書類選考', 84, 'スキルシート提出済み。単価が上限ギリギリ。'],
+    [P('SaaS'), E('鈴木'), '面談済', 78, '面談の感触は良好。結果待ち。'],
+    [P('物流DX'), E('グエン'), '提案中', 80, 'スキルシートを本日送付。'],
+    [P('医療系'), E('伊藤'), '成約', 60, '来月1日より稼働開始で合意。'],
+    [P('損保'), E('中村'), '見送り', 54, 'クライアント都合でポジションが縮小。'],
+  ].map(r => ({
+    id: uid('PR'), projectId: r[0], engineerId: r[1], status: r[2],
+    rate: r[3], memo: r[4], createdAt: ymd(base), updatedAt: ymd(base),
+  }));
+
+  return { projects, engineers, proposals, seq: DB.seq };
+}
+
+/* ── 永続化 ───────────────────────────────── */
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(DB));
+    $('savedAt').textContent = '保存済み ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    $('savedAt').textContent = '保存できません（ローカル保存が無効）';
+  }
+}
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
+  if (raw) {
+    try {
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.projects) && Array.isArray(d.engineers)) {
+        DB = { proposals: [], seq: 1, ...d };
+        return;
+      }
+    } catch (e) { /* 壊れていたら初期データで作り直す */ }
+  }
+  DB = seedData();
+  save();
+}
+function resetData() {
+  if (!confirm('登録内容をすべて破棄して、デモデータに戻します。よろしいですか？')) return;
+  DB = { projects: [], engineers: [], proposals: [], seq: 1 };
+  DB = seedData();
+  save();
+  render();
+  toast('デモデータに戻しました');
+}
+function exportJson() {
+  const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ses-matching-' + ymd(today()) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('JSON をダウンロードしました');
+}
+
+/* ── 参照ヘルパ ───────────────────────────── */
+const pjById = id => DB.projects.find(p => p.id === id);
+const enById = id => DB.engineers.find(e => e.id === id);
+const proposalsOfPj = id => DB.proposals.filter(p => p.projectId === id);
+const proposalsOfEn = id => DB.proposals.filter(p => p.engineerId === id);
+const findProposal = (pj, en) => DB.proposals.find(p => p.projectId === pj && p.engineerId === en);
+const isOpen = p => p.status === '募集中' || p.status === '選考中';
+const isAvailable = e => e.status === '待機中' || e.status === '営業中';
+</script>
+<script>
+/* =========================================================
+   マッチングエンジン
+   100点満点の加重スコア + 除外条件（NG）判定
+   ========================================================= */
+const WEIGHT = { must: 35, want: 10, rate: 20, timing: 15, place: 10, exp: 10 };
+/** 必須スキルの充足率ごとの総合スコア上限（スキル不足の候補をランクで抑える） */
+const SCORE_CAP = [
+  { rate: 1.0, max: 100 },   // 全て充足 → A ランクあり
+  { rate: 0.67, max: 79 },   // 2/3 以上 → B 止まり
+  { rate: 0.5, max: 64 },    // 半分以上 → C 止まり
+  { rate: 0, max: 49 },      // 半分未満 → D
+];
+const WEIGHT_LABEL = { must: '必須スキル', want: '歓迎スキル', rate: '単価', timing: '稼働時期', place: '勤務地', exp: '経験年数' };
+
+/** 同一エリア判定（リモート技術者はどこでも可） */
+function sameArea(pjLoc, enLoc) {
+  if (!pjLoc || !enLoc) return true;
+  if (enLoc === 'リモートのみ') return false;
+  const kanto = ['東京', '神奈川', '埼玉', '千葉'];
+  if (pjLoc === enLoc) return true;
+  return kanto.includes(pjLoc) && kanto.includes(enLoc);
+}
+
+/**
+ * 案件と技術者のマッチ度を算出する。
+ * @returns {{total:number, rank:string, parts:Object, reasons:Array, ng:Array}}
+ */
+function matchScore(pj, en) {
+  const parts = {}, reasons = [], ng = [];
+
+  // 1. 必須スキル
+  const mustHit = pj.mustSkills.filter(s => hasSkill(en.skills, s));
+  const mustRate = pj.mustSkills.length ? mustHit.length / pj.mustSkills.length : 1;
+  parts.must = WEIGHT.must * mustRate;
+  if (pj.mustSkills.length) {
+    const missed = pj.mustSkills.filter(s => !hasSkill(en.skills, s));
+    if (mustRate === 1) reasons.push(['good', '必須スキルをすべて満たしています（' + mustHit.join('・') + '）']);
+    else if (mustRate >= 0.5) reasons.push(['note', '必須スキルの一部が未充足：' + missed.join('・')]);
+    else reasons.push(['bad', '必須スキルの多くが未充足：' + missed.join('・')]);
+  }
+
+  // 2. 歓迎スキル
+  const wantHit = (pj.wantSkills || []).filter(s => hasSkill(en.skills, s));
+  const wantRate = (pj.wantSkills || []).length ? wantHit.length / pj.wantSkills.length : 1;
+  parts.want = WEIGHT.want * wantRate;
+  if (wantHit.length) reasons.push(['good', '歓迎スキルに該当：' + wantHit.join('・')]);
+
+  // 3. 単価（希望単価が案件予算の上限に収まるか）
+  const over = en.desiredRate - pj.rateMax;
+  if (over <= 0) {
+    // 予算内。下限以下ならさらに余裕があるとみなす
+    parts.rate = WEIGHT.rate;
+    const margin = pj.rateMax - en.desiredRate;
+    reasons.push(['good', '希望単価 ' + man(en.desiredRate) + ' は予算内（上限 ' + man(pj.rateMax) + '／余裕 ' + man(margin) + '）']);
+  } else {
+    parts.rate = clamp(WEIGHT.rate - over * 2.5, 0, WEIGHT.rate);
+    reasons.push([over > 6 ? 'bad' : 'note', '希望単価が予算を ' + man(over) + ' 超過（希望 ' + man(en.desiredRate) + ' / 上限 ' + man(pj.rateMax) + '）']);
+  }
+
+  // 4. 稼働開始時期
+  const late = days(pj.startDate, en.availableFrom); // 正の値 = 参画が遅れる
+  if (late <= 0) {
+    parts.timing = WEIGHT.timing;
+    reasons.push(['good', '案件開始（' + jpDate(pj.startDate) + '）に間に合います']);
+  } else {
+    parts.timing = clamp(WEIGHT.timing - late / 6, 0, WEIGHT.timing);
+    reasons.push([late > 45 ? 'bad' : 'note', '稼働可能日が案件開始より ' + late + '日遅い（' + jpDate(en.availableFrom) + '）']);
+  }
+
+  // 5. 勤務地・リモート条件
+  if (pj.remote === 'フルリモート') {
+    parts.place = WEIGHT.place;
+    reasons.push(['good', 'フルリモート案件のため勤務地の制約なし']);
+  } else if (en.remotePref === 'フルリモート' || en.location === 'リモートのみ') {
+    parts.place = pj.remote === '一部リモート' ? WEIGHT.place * 0.3 : 0;
+    reasons.push(['bad', 'フルリモート希望だが案件は「' + pj.remote + '」']);
+  } else if (sameArea(pj.location, en.location)) {
+    parts.place = WEIGHT.place;
+    reasons.push(['good', '勤務地エリアが一致（' + pj.location + '）']);
+  } else {
+    parts.place = WEIGHT.place * 0.3;
+    reasons.push(['note', '勤務地が離れています（案件 ' + pj.location + ' / 本人 ' + en.location + '）']);
+  }
+
+  // 6. 経験年数
+  if (en.expYears >= pj.expMin) {
+    parts.exp = WEIGHT.exp;
+  } else {
+    parts.exp = WEIGHT.exp * (pj.expMin ? en.expYears / pj.expMin : 1);
+    reasons.push(['note', '経験年数が要件に未達（' + en.expYears + '年 / 要件 ' + pj.expMin + '年以上）']);
+  }
+
+  // ── 除外条件（スコアとは別に「提案不可」を判定） ──
+  if (pj.foreignOk === false && en.nationality && en.nationality !== '日本') {
+    ng.push('この案件は日本国籍のみ（本人：' + en.nationality + '）');
+  }
+  if (JP_RANK[en.japanese] < JP_RANK[pj.japanese]) {
+    ng.push('日本語要件は「' + pj.japanese + '」（本人：' + en.japanese + '）');
+  }
+  if (en.status === '稼働中') ng.push('現在ほかの案件で稼働中');
+  if (en.status === '退職') ng.push('退職済みのため提案不可');
+
+  // 必須スキルが欠けている候補が、単価や勤務地だけで上位に来ないよう上限を設ける
+  const raw = Math.round(Object.values(parts).reduce((a, b) => a + b, 0));
+  const cap = SCORE_CAP.find(c => mustRate >= c.rate).max;
+  const total = Math.min(raw, cap);
+  if (total < raw) {
+    reasons.push(['note', '必須スキル充足率 ' + Math.round(mustRate * 100) + '% のため、総合スコアの上限 ' + cap + '点を適用（素点 ' + raw + '点）']);
+  }
+  return { total, raw, cap, mustRate, rank: rankOf(total), parts, reasons, ng, mustHit, wantHit };
+}
+
+function rankOf(score) {
+  if (score >= 80) return 'A';
+  if (score >= 65) return 'B';
+  if (score >= 50) return 'C';
+  return 'D';
+}
+const RANK_CLASS = { A: 'sr-a', B: 'sr-b', C: 'sr-c', D: 'sr-d' };
+
+/** 案件に対する技術者候補を降順で返す */
+function candidatesFor(pj, opt = {}) {
+  return DB.engineers
+    .filter(e => opt.includeUnavailable ? true : isAvailable(e))
+    .map(e => ({ engineer: e, m: matchScore(pj, e) }))
+    .filter(r => opt.includeNg ? true : r.m.ng.length === 0)
+    .filter(r => r.m.total >= (opt.minScore || 0))
+    .sort((a, b) => b.m.total - a.m.total);
+}
+/** 技術者に対する案件候補を降順で返す */
+function offersFor(en, opt = {}) {
+  return DB.projects
+    .filter(p => opt.includeClosed ? true : isOpen(p))
+    .map(p => ({ project: p, m: matchScore(p, en) }))
+    .filter(r => opt.includeNg ? true : r.m.ng.length === 0)
+    .filter(r => r.m.total >= (opt.minScore || 0))
+    .sort((a, b) => b.m.total - a.m.total);
+}
+</script>
+<script>
+/* =========================================================
+   共通 UI パーツ
+   ========================================================= */
+const badge = txt => '<span class="bdg ' + (STATUS_BADGE[txt] || 'b-gray') + '">' + esc(txt) + '</span>';
+const chips = (arr, cls) => '<div class="chips">' + (arr || []).map(s => '<span class="chip ' + (cls || '') + '">' + esc(s) + '</span>').join('') + '</div>';
+
+/** 必須スキルを 一致/不一致 で色分けして表示 */
+function skillChips(required, engSkills) {
+  return '<div class="chips">' + (required || []).map(s =>
+    '<span class="chip ' + (hasSkill(engSkills, s) ? 'hit' : 'miss') + '">' + esc(s) + '</span>').join('') + '</div>';
+}
+function scoreRing(m) {
+  return '<div class="score-ring ' + RANK_CLASS[m.rank] + '" title="ランク ' + m.rank + '">' + m.total + '</div>';
+}
+function scoreBars(m) {
+  return '<div class="bars">' + Object.keys(WEIGHT).map(k => {
+    const pct = Math.round(m.parts[k] / WEIGHT[k] * 100);
+    const cls = pct >= 100 ? 'full' : pct === 0 ? 'zero' : pct < 50 ? 'low' : '';
+    return '<div class="bar-row"><span class="bar-lb">' + WEIGHT_LABEL[k] + '</span>' +
+      '<span class="bar-wrap"><span class="bar ' + cls + '" style="width:' + pct + '%"></span></span>' +
+      '<span class="bar-v">' + Math.round(m.parts[k]) + '/' + WEIGHT[k] + '</span></div>';
+  }).join('') + '</div>';
+}
+function reasonList(m, limit) {
+  const rows = limit ? m.reasons.slice(0, limit) : m.reasons;
+  const ic = { good: '✅', bad: '⚠️', note: '•' };
+  let h = '<div class="reasons">' + rows.map(r =>
+    '<div class="reason ' + r[0] + '"><span class="ic">' + ic[r[0]] + '</span><span>' + esc(r[1]) + '</span></div>').join('');
+  m.ng.forEach(n => { h += '<div class="reason bad"><span class="ic">🚫</span><span>' + esc(n) + '</span></div>'; });
+  return h + '</div>';
+}
+function rateRange(p) { return man(p.rateMin) + '〜' + man(p.rateMax); }
+
+/* =========================================================
+   ルーティング
+   ========================================================= */
+const PAGES = [
+  { id: 'dash', ico: '📊', label: 'ダッシュボード', title: 'ダッシュボード', sub: '稼働状況とマッチング概況' },
+  { id: 'projects', ico: '📁', label: '案件', title: '案件管理', sub: 'クライアントから受領した案件情報' },
+  { id: 'engineers', ico: '👤', label: '技術者', title: '技術者管理', sub: '自社・協力会社の要員情報' },
+  { id: 'matching', ico: '🎯', label: 'マッチング', title: 'マッチング', sub: 'スコアリングによる自動マッチング' },
+  { id: 'pipeline', ico: '📈', label: '商談', title: '商談パイプライン', sub: '提案から成約までの進捗' },
+];
+let page = 'dash';
+const state = { pjQ: '', pjStatus: '', pjSkill: '', enQ: '', enStatus: '', enSkill: '', enAffil: '', matchMode: 'pj', matchId: '', minScore: 0, includeNg: false };
+
+function go(id) {
+  page = id;
+  window.scrollTo(0, 0);
+  render();
+}
+function renderNav() {
+  const counts = {
+    projects: DB.projects.filter(isOpen).length,
+    engineers: DB.engineers.filter(e => e.status === '待機中').length,
+    pipeline: DB.proposals.filter(p => p.status !== '成約' && p.status !== '見送り').length,
+  };
+  $('nav').innerHTML = PAGES.map(p =>
+    '<button class="nav-item' + (p.id === page ? ' on' : '') + '" onclick="go(\'' + p.id + '\')">' +
+    '<span class="nav-ico">' + p.ico + '</span><span>' + p.label + '</span>' +
+    (counts[p.id] ? '<span class="nav-badge">' + counts[p.id] + '</span>' : '') + '</button>').join('');
+}
+function render() {
+  const meta = PAGES.find(p => p.id === page);
+  $('pgTitle').textContent = meta.title;
+  $('pgSub').textContent = meta.sub;
+  $('pgActions').innerHTML = {
+    projects: '<button class="btn" onclick="openProjectForm()">＋ 案件を登録</button>',
+    engineers: '<button class="btn" onclick="openEngineerForm()">＋ 技術者を登録</button>',
+  }[page] || '';
+  renderNav();
+  $('view').innerHTML = ({
+    dash: viewDash, projects: viewProjects, engineers: viewEngineers,
+    matching: viewMatching, pipeline: viewPipeline,
+  })[page]();
+}
+
+/* =========================================================
+   ダッシュボード
+   ========================================================= */
+function viewDash() {
+  const open = DB.projects.filter(isOpen);
+  const waiting = DB.engineers.filter(e => e.status === '待機中');
+  const working = DB.engineers.filter(e => e.status === '稼働中');
+  const active = DB.proposals.filter(p => p.status !== '成約' && p.status !== '見送り');
+  const won = DB.proposals.filter(p => p.status === '成約');
+  const monthly = won.reduce((s, p) => s + p.rate, 0);
+  const openSeats = open.reduce((s, p) => s + p.positions, 0);
+  const rate = DB.engineers.length ? Math.round(working.length / DB.engineers.length * 100) : 0;
+
+  // 待機技術者ごとのベストマッチ（早期アサイン候補）
+  const urgent = waiting.map(e => {
+    const best = offersFor(e)[0];
+    return { e, best, wait: days(today(), e.availableFrom) };
+  }).sort((a, b) => (b.best ? b.best.m.total : 0) - (a.best ? a.best.m.total : 0)).slice(0, 5);
+
+  // 充足が遅れている案件（開始日が近いのに提案数が少ない）
+  const risky = open.map(p => ({
+    p, left: days(today(), p.startDate), props: proposalsOfPj(p.id).filter(x => x.status !== '見送り').length,
+  })).filter(x => x.left <= 45).sort((a, b) => (a.left - a.props * 7) - (b.left - b.props * 7)).slice(0, 5);
+
+  return `
+  <div class="grid kpis" style="margin-bottom:16px">
+    ${kpi('募集中の案件', open.length, '件', openSeats + ' 名募集中')}
+    ${kpi('待機中の技術者', waiting.length, '名', '総勢 ' + DB.engineers.length + ' 名')}
+    ${kpi('進行中の商談', active.length, '件', '成約 ' + won.length + ' 件')}
+    ${kpi('稼働率', rate, '%', working.length + ' 名が稼働中')}
+    ${kpi('成約単価 合計', monthly, '万/月', '想定月次売上')}
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))">
+    <section class="card">
+      <div class="card-hd"><h2>🔥 早期アサイン候補</h2><div class="spacer"></div>
+        <span class="t-sub">待機技術者のベストマッチ</span></div>
+      <div class="tbl-wrap">
+      ${urgent.length ? `<table class="tbl"><thead><tr>
+        <th>技術者</th><th>稼働可能</th><th>最有力の案件</th><th class="num">スコア</th><th></th></tr></thead><tbody>
+        ${urgent.map(u => `<tr>
+          <td><div class="t-main">${esc(u.e.name)}</div><div class="t-sub">${esc(u.e.skills.slice(0, 3).join('・'))}</div></td>
+          <td><div class="t-sub">${jpDate(u.e.availableFrom)}</div>${u.wait <= 14 ? '<span class="bdg b-red">要対応</span>' : ''}</td>
+          <td>${u.best ? '<div class="t-main">' + esc(u.best.project.title) + '</div><div class="t-sub">' + esc(u.best.project.client) + '</div>' : '<span class="t-sub">該当なし</span>'}</td>
+          <td class="num">${u.best ? '<span class="bdg ' + (u.best.m.rank === 'A' ? 'b-green' : u.best.m.rank === 'B' ? 'b-blue' : 'b-amber') + '">' + u.best.m.total + ' (' + u.best.m.rank + ')</span>' : '—'}</td>
+          <td><button class="btn sm ghost" onclick="openMatch('en','${u.e.id}')">候補を見る</button></td>
+        </tr>`).join('')}
+      </tbody></table>` : '<div class="empty">待機中の技術者がいません</div>'}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2>⏰ 充足リスクのある案件</h2><div class="spacer"></div>
+        <span class="t-sub">開始45日以内</span></div>
+      <div class="tbl-wrap">
+      ${risky.length ? `<table class="tbl"><thead><tr>
+        <th>案件</th><th>開始日</th><th class="num">提案中</th><th></th></tr></thead><tbody>
+        ${risky.map(r => `<tr>
+          <td><div class="t-main">${esc(r.p.title)}</div><div class="t-sub">${esc(r.p.client)}／${rateRange(r.p)}</div></td>
+          <td><div class="t-sub">${jpDate(r.p.startDate)}</div>${r.left <= 14 ? '<span class="bdg b-red">残' + Math.max(r.left, 0) + '日</span>' : '<span class="bdg b-amber">残' + r.left + '日</span>'}</td>
+          <td class="num">${r.props} / ${r.p.positions}名</td>
+          <td><button class="btn sm ghost" onclick="openMatch('pj','${r.p.id}')">候補を探す</button></td>
+        </tr>`).join('')}
+      </tbody></table>` : '<div class="empty">直近で充足リスクのある案件はありません</div>'}
+      </div>
+    </section>
+  </div>`;
+}
+function kpi(label, val, unit, sub) {
+  return '<div class="kpi"><div class="kpi-lb">' + esc(label) + '</div>' +
+    '<div class="kpi-v">' + Number(val).toLocaleString('ja-JP') + '<small>' + esc(unit) + '</small></div>' +
+    '<div class="kpi-sub">' + esc(sub) + '</div></div>';
+}
+</script>
+<script>
+/* =========================================================
+   案件一覧
+   ========================================================= */
+function setF(key, val) { state[key] = val; render(); }
+
+function viewProjects() {
+  const skills = uniq(DB.projects.flatMap(p => p.mustSkills)).sort();
+  const q = state.pjQ.toLowerCase();
+  const rows = DB.projects.filter(p =>
+    (!state.pjStatus || p.status === state.pjStatus) &&
+    (!state.pjSkill || hasSkill(p.mustSkills.concat(p.wantSkills || []), state.pjSkill)) &&
+    (!q || [p.title, p.client, p.endClient, p.location, p.note].join(' ').toLowerCase().includes(q) ||
+      p.mustSkills.some(s => s.toLowerCase().includes(q)))
+  ).sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+
+  return `
+  <div class="filters">
+    <div class="fld"><label>フリーワード</label>
+      <input class="inp wide" placeholder="案件名・クライアント・スキル…" value="${esc(state.pjQ)}"
+        oninput="state.pjQ=this.value" onchange="render()" onkeyup="if(event.key==='Enter')render()"></div>
+    <div class="fld"><label>ステータス</label>
+      <select class="inp" onchange="setF('pjStatus',this.value)">
+        <option value="">すべて</option>
+        ${PJ_STATUS.map(s => `<option ${state.pjStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+      </select></div>
+    <div class="fld"><label>スキル</label>
+      <select class="inp" onchange="setF('pjSkill',this.value)">
+        <option value="">すべて</option>
+        ${skills.map(s => `<option ${state.pjSkill === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+      </select></div>
+    <div style="flex:1"></div>
+    <span class="t-sub">${rows.length} / ${DB.projects.length} 件</span>
+  </div>
+
+  <div class="card"><div class="tbl-wrap">
+  ${rows.length ? `<table class="tbl"><thead><tr>
+    <th>案件</th><th>必須スキル</th><th class="num">単価</th><th>勤務形態</th>
+    <th>開始日</th><th class="num">募集</th><th>状態</th><th class="num">候補</th><th></th>
+  </tr></thead><tbody>
+  ${rows.map(p => {
+    const cand = isOpen(p) ? candidatesFor(p, { minScore: 65 }).length : 0;
+    return `<tr class="clickable" onclick="openProjectDetail('${p.id}')">
+      <td><div class="t-main">${esc(p.title)}</div><div class="t-sub">${esc(p.client)}／${esc(p.endClient)}・${esc(p.flow)}</div></td>
+      <td style="max-width:200px">${chips(p.mustSkills)}</td>
+      <td class="num"><div class="t-main">${rateRange(p)}</div><div class="t-sub">円/月</div></td>
+      <td><div class="t-sub">${esc(p.remote)}</div><div class="t-sub">${esc(p.location)}</div></td>
+      <td><div class="t-sub">${jpDate(p.startDate)}</div></td>
+      <td class="num">${p.positions}名</td>
+      <td>${badge(p.status)}</td>
+      <td class="num">${cand ? '<span class="bdg b-green">' + cand + '名</span>' : '<span class="t-sub">—</span>'}</td>
+      <td><button class="btn sm ghost" onclick="event.stopPropagation();openMatch('pj','${p.id}')">🎯 マッチング</button></td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>` : '<div class="empty">条件に合う案件がありません</div>'}
+  </div></div>`;
+}
+
+/* =========================================================
+   技術者一覧
+   ========================================================= */
+function viewEngineers() {
+  const skills = uniq(DB.engineers.flatMap(e => e.skills)).sort();
+  const q = state.enQ.toLowerCase();
+  const rows = DB.engineers.filter(e =>
+    (!state.enStatus || e.status === state.enStatus) &&
+    (!state.enAffil || e.affiliation === state.enAffil) &&
+    (!state.enSkill || hasSkill(e.skills, state.enSkill)) &&
+    (!q || [e.name, e.kana, e.company, e.location, e.note].join(' ').toLowerCase().includes(q) ||
+      e.skills.some(s => s.toLowerCase().includes(q)))
+  ).sort((a, b) => new Date(a.availableFrom) - new Date(b.availableFrom));
+
+  return `
+  <div class="filters">
+    <div class="fld"><label>フリーワード</label>
+      <input class="inp wide" placeholder="氏名・所属・スキル…" value="${esc(state.enQ)}"
+        oninput="state.enQ=this.value" onchange="render()" onkeyup="if(event.key==='Enter')render()"></div>
+    <div class="fld"><label>ステータス</label>
+      <select class="inp" onchange="setF('enStatus',this.value)">
+        <option value="">すべて</option>
+        ${EN_STATUS.map(s => `<option ${state.enStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+      </select></div>
+    <div class="fld"><label>所属</label>
+      <select class="inp" onchange="setF('enAffil',this.value)">
+        <option value="">すべて</option>
+        ${['自社', '協力会社'].map(s => `<option ${state.enAffil === s ? 'selected' : ''}>${s}</option>`).join('')}
+      </select></div>
+    <div class="fld"><label>スキル</label>
+      <select class="inp" onchange="setF('enSkill',this.value)">
+        <option value="">すべて</option>
+        ${skills.map(s => `<option ${state.enSkill === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+      </select></div>
+    <div style="flex:1"></div>
+    <span class="t-sub">${rows.length} / ${DB.engineers.length} 名</span>
+  </div>
+
+  <div class="card"><div class="tbl-wrap">
+  ${rows.length ? `<table class="tbl"><thead><tr>
+    <th>技術者</th><th>スキル</th><th class="num">経験</th><th class="num">希望単価</th>
+    <th>稼働可能日</th><th>勤務希望</th><th>状態</th><th class="num">候補</th><th></th>
+  </tr></thead><tbody>
+  ${rows.map(e => {
+    const cand = isAvailable(e) ? offersFor(e, { minScore: 65 }).length : 0;
+    return `<tr class="clickable" onclick="openEngineerDetail('${e.id}')">
+      <td><div class="t-main">${esc(e.name)}<span class="t-sub"> (${e.age})</span></div>
+          <div class="t-sub">${esc(e.affiliation === '自社' ? '自社' : e.company)}／${esc(e.roles.join('・'))}</div></td>
+      <td style="max-width:220px">${chips(e.skills.slice(0, 4))}</td>
+      <td class="num">${e.expYears}年</td>
+      <td class="num"><div class="t-main">${man(e.desiredRate)}</div></td>
+      <td><div class="t-sub">${jpDate(e.availableFrom)}</div></td>
+      <td><div class="t-sub">${esc(e.remotePref)}</div><div class="t-sub">${esc(e.location)}</div></td>
+      <td>${badge(e.status)}</td>
+      <td class="num">${cand ? '<span class="bdg b-green">' + cand + '件</span>' : '<span class="t-sub">—</span>'}</td>
+      <td><button class="btn sm ghost" onclick="event.stopPropagation();openMatch('en','${e.id}')">🎯 マッチング</button></td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>` : '<div class="empty">条件に合う技術者がいません</div>'}
+  </div></div>`;
+}
+</script>
+<script>
+/* =========================================================
+   マッチング画面（案件→技術者 / 技術者→案件）
+   ========================================================= */
+function openMatch(mode, id) {
+  state.matchMode = mode;
+  state.matchId = id;
+  go('matching');
+}
+function viewMatching() {
+  const mode = state.matchMode;
+  const pjs = DB.projects, ens = DB.engineers;
+  if (mode === 'pj' && !pjById(state.matchId)) state.matchId = (pjs.find(isOpen) || pjs[0] || {}).id || '';
+  if (mode === 'en' && !enById(state.matchId)) state.matchId = (ens.find(isAvailable) || ens[0] || {}).id || '';
+
+  const head = `
+  <div class="filters">
+    <div class="fld"><label>マッチング方向</label>
+      <select class="inp" onchange="state.matchMode=this.value;state.matchId='';render()">
+        <option value="pj" ${mode === 'pj' ? 'selected' : ''}>案件 → 技術者を探す</option>
+        <option value="en" ${mode === 'en' ? 'selected' : ''}>技術者 → 案件を探す</option>
+      </select></div>
+    <div class="fld"><label>${mode === 'pj' ? '対象の案件' : '対象の技術者'}</label>
+      <select class="inp wide" onchange="state.matchId=this.value;render()">
+        ${(mode === 'pj'
+      ? pjs.map(p => `<option value="${p.id}" ${p.id === state.matchId ? 'selected' : ''}>${esc(p.title)}（${esc(p.client)}）</option>`)
+      : ens.map(e => `<option value="${e.id}" ${e.id === state.matchId ? 'selected' : ''}>${esc(e.name)}（${esc(e.skills.slice(0, 3).join('/'))}）</option>`)
+    ).join('')}
+      </select></div>
+    <div class="fld"><label>最低スコア</label>
+      <select class="inp" onchange="state.minScore=+this.value;render()">
+        ${[0, 50, 65, 80].map(v => `<option value="${v}" ${state.minScore === v ? 'selected' : ''}>${v ? v + '点以上' : 'すべて'}</option>`).join('')}
+      </select></div>
+    <div class="fld"><label>&nbsp;</label>
+      <label class="inp" style="display:flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" ${state.includeNg ? 'checked' : ''} onchange="state.includeNg=this.checked;render()">
+        <span style="font-size:12px">NG・稼働中も表示</span>
+      </label></div>
+    <div style="flex:1"></div>
+    <button class="btn ghost" onclick="exportMatchCsv()">CSV 出力</button>
+  </div>`;
+
+  if (!state.matchId) return head + '<div class="card"><div class="empty">対象データがありません。まず案件と技術者を登録してください。</div></div>';
+
+  const opt = { minScore: state.minScore, includeNg: state.includeNg, includeUnavailable: state.includeNg, includeClosed: state.includeNg };
+  return head + (mode === 'pj' ? matchByProject(pjById(state.matchId), opt) : matchByEngineer(enById(state.matchId), opt));
+}
+
+function matchByProject(pj, opt) {
+  const list = candidatesFor(pj, opt);
+  return `
+  <section class="card" style="margin-bottom:14px">
+    <div class="card-hd"><h2>${esc(pj.title)}</h2>${badge(pj.status)}<div class="spacer"></div>
+      <button class="btn sm ghost" onclick="openProjectDetail('${pj.id}')">案件詳細</button></div>
+    <div class="card-bd" style="display:flex;flex-wrap:wrap;gap:22px">
+      <div><div class="t-sub">クライアント</div><div class="t-main">${esc(pj.client)}</div></div>
+      <div><div class="t-sub">単価</div><div class="t-main">${rateRange(pj)}円/月</div></div>
+      <div><div class="t-sub">開始日</div><div class="t-main">${jpDate(pj.startDate)}</div></div>
+      <div><div class="t-sub">勤務</div><div class="t-main">${esc(pj.remote)}・${esc(pj.location)}</div></div>
+      <div><div class="t-sub">募集</div><div class="t-main">${pj.positions}名（経験${pj.expMin}年以上）</div></div>
+      <div style="min-width:200px"><div class="t-sub">必須スキル</div>${chips(pj.mustSkills)}</div>
+    </div>
+  </section>
+
+  <div class="card"><div class="card-hd"><h2>候補の技術者</h2><div class="spacer"></div>
+    <span class="t-sub">${list.length} 名（スコア降順）</span></div>
+  <div class="tbl-wrap">
+  ${list.length ? `<table class="tbl"><thead><tr>
+    <th style="width:56px">スコア</th><th>技術者</th><th>必須スキル判定</th><th>内訳</th><th>マッチ理由</th><th></th>
+  </tr></thead><tbody>
+  ${list.map(({ engineer: e, m }) => `<tr>
+    <td>${scoreRing(m)}</td>
+    <td style="min-width:150px">
+      <div class="t-main">${esc(e.name)}</div>
+      <div class="t-sub">${esc(e.affiliation === '自社' ? '自社' : e.company)}</div>
+      <div class="t-sub">${e.expYears}年・${man(e.desiredRate)}・${jpDate(e.availableFrom)}〜</div>
+      <div style="margin-top:3px">${badge(e.status)}</div>
+    </td>
+    <td style="min-width:150px">${skillChips(pj.mustSkills, e.skills)}
+      ${(pj.wantSkills || []).length ? '<div style="margin-top:4px">' + chips(pj.wantSkills.filter(s => hasSkill(e.skills, s)), 'want') + '</div>' : ''}</td>
+    <td>${scoreBars(m)}</td>
+    <td style="max-width:300px">${reasonList(m, 3)}</td>
+    <td style="white-space:nowrap">
+      <button class="btn sm ghost" onclick="openEngineerDetail('${e.id}')">詳細</button>
+      ${findProposal(pj.id, e.id)
+      ? '<div style="margin-top:4px">' + badge(findProposal(pj.id, e.id).status) + '</div>'
+      : '<div style="margin-top:4px"><button class="btn sm" onclick="openProposalForm(\'' + pj.id + '\',\'' + e.id + '\')">提案する</button></div>'}
+    </td>
+  </tr>`).join('')}
+  </tbody></table>` : '<div class="empty">条件に合う技術者がいません。最低スコアを下げるか、「NG・稼働中も表示」をお試しください。</div>'}
+  </div></div>`;
+}
+
+function matchByEngineer(en, opt) {
+  const list = offersFor(en, opt);
+  return `
+  <section class="card" style="margin-bottom:14px">
+    <div class="card-hd"><h2>${esc(en.name)}</h2>${badge(en.status)}<div class="spacer"></div>
+      <button class="btn sm ghost" onclick="openEngineerDetail('${en.id}')">技術者詳細</button></div>
+    <div class="card-bd" style="display:flex;flex-wrap:wrap;gap:22px">
+      <div><div class="t-sub">所属</div><div class="t-main">${esc(en.affiliation === '自社' ? '自社' : en.company)}</div></div>
+      <div><div class="t-sub">経験年数</div><div class="t-main">${en.expYears}年</div></div>
+      <div><div class="t-sub">希望単価</div><div class="t-main">${man(en.desiredRate)}円/月〜</div></div>
+      <div><div class="t-sub">稼働可能日</div><div class="t-main">${jpDate(en.availableFrom)}</div></div>
+      <div><div class="t-sub">勤務希望</div><div class="t-main">${esc(en.remotePref)}・${esc(en.location)}</div></div>
+      <div style="min-width:220px"><div class="t-sub">スキル</div>${chips(en.skills)}</div>
+    </div>
+  </section>
+
+  <div class="card"><div class="card-hd"><h2>候補の案件</h2><div class="spacer"></div>
+    <span class="t-sub">${list.length} 件（スコア降順）</span></div>
+  <div class="tbl-wrap">
+  ${list.length ? `<table class="tbl"><thead><tr>
+    <th style="width:56px">スコア</th><th>案件</th><th>必須スキル判定</th><th>内訳</th><th>マッチ理由</th><th></th>
+  </tr></thead><tbody>
+  ${list.map(({ project: p, m }) => `<tr>
+    <td>${scoreRing(m)}</td>
+    <td style="min-width:170px">
+      <div class="t-main">${esc(p.title)}</div>
+      <div class="t-sub">${esc(p.client)}</div>
+      <div class="t-sub">${rateRange(p)}・${jpDate(p.startDate)}〜・${esc(p.remote)}</div>
+      <div style="margin-top:3px">${badge(p.status)}</div>
+    </td>
+    <td style="min-width:150px">${skillChips(p.mustSkills, en.skills)}</td>
+    <td>${scoreBars(m)}</td>
+    <td style="max-width:300px">${reasonList(m, 3)}</td>
+    <td style="white-space:nowrap">
+      <button class="btn sm ghost" onclick="openProjectDetail('${p.id}')">詳細</button>
+      ${findProposal(p.id, en.id)
+      ? '<div style="margin-top:4px">' + badge(findProposal(p.id, en.id).status) + '</div>'
+      : '<div style="margin-top:4px"><button class="btn sm" onclick="openProposalForm(\'' + p.id + '\',\'' + en.id + '\')">提案する</button></div>'}
+    </td>
+  </tr>`).join('')}
+  </tbody></table>` : '<div class="empty">条件に合う案件がありません。最低スコアを下げるか、「NG・稼働中も表示」をお試しください。</div>'}
+  </div></div>`;
+}
+
+/** 現在のマッチング結果を CSV で書き出す */
+function exportMatchCsv() {
+  const opt = { minScore: state.minScore, includeNg: state.includeNg, includeUnavailable: state.includeNg, includeClosed: state.includeNg };
+  let rows = [], name = '';
+  if (state.matchMode === 'pj') {
+    const pj = pjById(state.matchId); if (!pj) return;
+    name = pj.title;
+    rows.push(['案件', '技術者', '所属', 'スコア', 'ランク', '必須スキル一致', '希望単価', '稼働可能日', 'NG']);
+    candidatesFor(pj, opt).forEach(({ engineer: e, m }) => rows.push([
+      pj.title, e.name, e.affiliation === '自社' ? '自社' : e.company, m.total, m.rank,
+      m.mustHit.length + '/' + pj.mustSkills.length, e.desiredRate, e.availableFrom, m.ng.join(' / '),
+    ]));
+  } else {
+    const en = enById(state.matchId); if (!en) return;
+    name = en.name;
+    rows.push(['技術者', '案件', 'クライアント', 'スコア', 'ランク', '必須スキル一致', '単価上限', '開始日', 'NG']);
+    offersFor(en, opt).forEach(({ project: p, m }) => rows.push([
+      en.name, p.title, p.client, m.total, m.rank,
+      m.mustHit.length + '/' + p.mustSkills.length, p.rateMax, p.startDate, m.ng.join(' / '),
+    ]));
+  }
+  const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'match_' + name.replace(/[\\/:*?"<>|\s]/g, '_') + '_' + ymd(today()) + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('CSV をダウンロードしました');
+}
+
+/* =========================================================
+   商談パイプライン
+   ========================================================= */
+function viewPipeline() {
+  const total = DB.proposals.length;
+  const won = DB.proposals.filter(p => p.status === '成約');
+  const lost = DB.proposals.filter(p => p.status === '見送り');
+  const winRate = (won.length + lost.length) ? Math.round(won.length / (won.length + lost.length) * 100) : 0;
+
+  return `
+  <div class="grid kpis" style="margin-bottom:16px">
+    ${kpi('商談総数', total, '件', '成約 ' + won.length + ' / 見送り ' + lost.length)}
+    ${kpi('成約率', winRate, '%', '決着済み ' + (won.length + lost.length) + ' 件')}
+    ${kpi('成約単価 合計', won.reduce((s, p) => s + p.rate, 0), '万/月', '月次の想定売上')}
+    ${kpi('平均提案単価', total ? Math.round(DB.proposals.reduce((s, p) => s + p.rate, 0) / total) : 0, '万/月', '全商談の平均')}
+  </div>
+
+  <div class="pipe">
+  ${PROPOSAL_STATUS.map(st => {
+    const items = DB.proposals.filter(p => p.status === st);
+    return `<div class="pipe-col">
+      <div class="pipe-hd"><span>${st}</span><span>${items.length}</span></div>
+      ${items.length ? items.map(pr => {
+      const p = pjById(pr.projectId), e = enById(pr.engineerId);
+      const cls = st === '成約' ? ' won' : st === '見送り' ? ' lost' : '';
+      return `<div class="pipe-card${cls}" onclick="openProposalDetail('${pr.id}')">
+          <div class="pc-t">${esc(e ? e.name : '（削除済み）')}</div>
+          <div class="pc-s">${esc(p ? p.title : '（削除済み）')}</div>
+          <div class="pc-s" style="margin-top:4px">${man(pr.rate)}円/月</div>
+        </div>`;
+    }).join('') : '<div class="pipe-empty">なし</div>'}
+    </div>`;
+  }).join('')}
+  </div>
+
+  <div class="card" style="margin-top:16px"><div class="card-hd"><h2>商談一覧</h2></div><div class="tbl-wrap">
+  ${total ? `<table class="tbl"><thead><tr>
+    <th>技術者</th><th>案件</th><th class="num">提案単価</th><th class="num">マッチ度</th><th>ステータス</th><th>更新日</th><th>メモ</th><th></th>
+  </tr></thead><tbody>
+  ${DB.proposals.slice().sort((a, b) => PROPOSAL_STATUS.indexOf(a.status) - PROPOSAL_STATUS.indexOf(b.status)).map(pr => {
+    const p = pjById(pr.projectId), e = enById(pr.engineerId);
+    const m = (p && e) ? matchScore(p, e) : null;
+    return `<tr class="clickable" onclick="openProposalDetail('${pr.id}')">
+      <td><div class="t-main">${esc(e ? e.name : '—')}</div><div class="t-sub">${esc(e ? (e.affiliation === '自社' ? '自社' : e.company) : '')}</div></td>
+      <td><div class="t-main">${esc(p ? p.title : '—')}</div><div class="t-sub">${esc(p ? p.client : '')}</div></td>
+      <td class="num">${man(pr.rate)}</td>
+      <td class="num">${m ? '<span class="bdg ' + (m.rank === 'A' ? 'b-green' : m.rank === 'B' ? 'b-blue' : m.rank === 'C' ? 'b-amber' : 'b-gray') + '">' + m.total + '</span>' : '—'}</td>
+      <td>${badge(pr.status)}</td>
+      <td><span class="t-sub">${jpDate(pr.updatedAt)}</span></td>
+      <td style="max-width:260px"><span class="t-sub">${esc(pr.memo || '')}</span></td>
+      <td><button class="btn sm ghost" onclick="event.stopPropagation();openProposalDetail('${pr.id}')">更新</button></td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>` : '<div class="empty">商談がまだありません。マッチング画面から「提案する」を押すと登録されます。</div>'}
+  </div></div>`;
+}
+</script>
+<script>
+/* =========================================================
+   モーダル共通
+   ========================================================= */
+function openModal(title, body, foot, wide) {
+  $('moTitle').innerHTML = title;
+  $('moBody').innerHTML = body;
+  $('moFoot').innerHTML = foot || '<button class="btn gray" onclick="closeModal()">閉じる</button>';
+  $('modal').className = 'modal' + (wide ? ' lg' : '');
+  $('modalOv').classList.add('show');
+}
+function closeModal() { $('modalOv').classList.remove('show'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+const val = id => ($(id) ? $(id).value.trim() : '');
+const num = id => Number(($(id) && $(id).value) || 0);
+const chk = id => !!($(id) && $(id).checked);
+function showErr(msg) { const e = $('formErr'); if (e) { e.textContent = msg; e.classList.add('show'); } }
+
+function fld(label, inner, full) {
+  return '<div class="fld' + (full ? ' full' : '') + '"><label>' + label + '</label>' + inner + '</div>';
+}
+const inputF = (id, v, type, ph) => '<input class="inp" id="' + id + '" type="' + (type || 'text') + '" value="' + esc(v ?? '') + '" placeholder="' + esc(ph || '') + '">';
+const selectF = (id, v, opts) => '<select class="inp" id="' + id + '">' + opts.map(o => '<option ' + (o === v ? 'selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+const areaF = (id, v, ph) => '<textarea class="inp" id="' + id + '" placeholder="' + esc(ph || '') + '">' + esc(v ?? '') + '</textarea>';
+
+/* =========================================================
+   案件：詳細 / 登録・編集
+   ========================================================= */
+function openProjectDetail(id) {
+  const p = pjById(id); if (!p) return;
+  const props = proposalsOfPj(id);
+  const top = candidatesFor(p, { minScore: 0 }).slice(0, 3);
+  const body = `
+    <div class="sec-t">案件情報</div>
+    <dl class="dl">
+      <dt>クライアント</dt><dd>${esc(p.client)}（エンド：${esc(p.endClient || '—')}・${esc(p.flow)}）</dd>
+      <dt>単価</dt><dd>${rateRange(p)}円/月</dd>
+      <dt>期間</dt><dd>${jpDate(p.startDate)} 〜 ／ ${esc(p.duration || '—')}</dd>
+      <dt>勤務</dt><dd>${esc(p.remote)}・${esc(p.location)}</dd>
+      <dt>募集</dt><dd>${p.positions}名（経験 ${p.expMin}年以上／日本語 ${esc(p.japanese)}${p.foreignOk ? '' : '／日本国籍のみ'}）</dd>
+      <dt>ステータス</dt><dd>${badge(p.status)}</dd>
+      <dt>必須スキル</dt><dd>${chips(p.mustSkills)}</dd>
+      <dt>歓迎スキル</dt><dd>${chips(p.wantSkills, 'want')}</dd>
+      <dt>備考</dt><dd>${nl2br(p.note || '—')}</dd>
+    </dl>
+    <div class="sec-t">マッチ上位</div>
+    ${top.length ? top.map(({ engineer: e, m }) => `
+      <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+        ${scoreRing(m)}
+        <div style="flex:1"><div class="t-main">${esc(e.name)}</div>
+          <div class="t-sub">${e.expYears}年・${man(e.desiredRate)}・${jpDate(e.availableFrom)}〜</div></div>
+        <button class="btn sm ghost" onclick="closeModal();openMatch('pj','${p.id}')">候補一覧</button>
+      </div>`).join('') : '<div class="t-sub">候補となる技術者が見つかりません</div>'}
+    <div class="sec-t">この案件の商談（${props.length}件）</div>
+    ${props.length ? props.map(pr => {
+    const e = enById(pr.engineerId);
+    return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">
+        <div style="flex:1"><span class="t-main">${esc(e ? e.name : '—')}</span>
+          <span class="t-sub"> ／ ${man(pr.rate)}円</span></div>
+        ${badge(pr.status)}
+        <button class="btn sm ghost" onclick="openProposalDetail('${pr.id}')">更新</button>
+      </div>`;
+  }).join('') : '<div class="t-sub">まだ提案がありません</div>'}`;
+  const foot = `
+    <button class="btn gray" onclick="deleteProject('${p.id}')">削除</button>
+    <div style="flex:1"></div>
+    <button class="btn ghost" onclick="openProjectForm('${p.id}')">編集</button>
+    <button class="btn" onclick="closeModal();openMatch('pj','${p.id}')">🎯 マッチングする</button>`;
+  openModal(esc(p.title), body, foot, true);
+}
+
+function openProjectForm(id) {
+  const p = id ? pjById(id) : null;
+  const body = `<div class="err" id="formErr"></div><div class="form-grid">
+    ${fld('案件名 <span style="color:var(--ng)">*</span>', inputF('f_title', p && p.title, 'text', '例）大手ECサイト バックエンド刷新'), true)}
+    ${fld('クライアント <span style="color:var(--ng)">*</span>', inputF('f_client', p && p.client, 'text', '例）株式会社◯◯'))}
+    ${fld('エンドクライアント', inputF('f_end', p && p.endClient))}
+    ${fld('必須スキル（カンマ区切り）', inputF('f_must', p ? p.mustSkills.join(', ') : '', 'text', 'Java, Spring, AWS'), true)}
+    ${fld('歓迎スキル（カンマ区切り）', inputF('f_want', p ? (p.wantSkills || []).join(', ') : '', 'text', 'Docker, MySQL'), true)}
+    ${fld('単価下限（万円/月）', inputF('f_rmin', p ? p.rateMin : 60, 'number'))}
+    ${fld('単価上限（万円/月）', inputF('f_rmax', p ? p.rateMax : 80, 'number'))}
+    ${fld('勤務地', selectF('f_loc', p && p.location, AREAS))}
+    ${fld('勤務形態', selectF('f_remote', p && p.remote, REMOTE))}
+    ${fld('開始日', inputF('f_start', p ? p.startDate : ymd(today()), 'date'))}
+    ${fld('期間', inputF('f_dur', p ? p.duration : '', 'text', '例）6ヶ月〜（延長可）'))}
+    ${fld('募集人数', inputF('f_pos', p ? p.positions : 1, 'number'))}
+    ${fld('必要経験年数', inputF('f_exp', p ? p.expMin : 3, 'number'))}
+    ${fld('商流', selectF('f_flow', p && p.flow, FLOW))}
+    ${fld('日本語レベル', selectF('f_jp', p && p.japanese, JP_LEVEL))}
+    ${fld('ステータス', selectF('f_status', p && p.status, PJ_STATUS))}
+    ${fld('外国籍', '<label class="inp" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="f_foreign" ' + (!p || p.foreignOk ? 'checked' : '') + '><span style="font-size:12px">受け入れ可</span></label>')}
+    ${fld('備考', areaF('f_note', p && p.note, '案件の特徴、面談回数、リモート可否の詳細など'), true)}
+  </div>`;
+  const foot = `<button class="btn gray" onclick="closeModal()">キャンセル</button>
+    <button class="btn" onclick="saveProject('${id || ''}')">保存する</button>`;
+  openModal(p ? '案件を編集' : '案件を登録', body, foot, true);
+}
+
+function saveProject(id) {
+  const title = val('f_title'), client = val('f_client');
+  if (!title) return showErr('案件名を入力してください');
+  if (!client) return showErr('クライアント名を入力してください');
+  const rMin = num('f_rmin'), rMax = num('f_rmax');
+  if (rMin > rMax) return showErr('単価の下限が上限を超えています');
+  const data = {
+    title, client, endClient: val('f_end'),
+    mustSkills: splitSkills(val('f_must')), wantSkills: splitSkills(val('f_want')),
+    rateMin: rMin, rateMax: rMax, location: val('f_loc'), remote: val('f_remote'),
+    startDate: val('f_start') || ymd(today()), duration: val('f_dur'),
+    positions: Math.max(1, num('f_pos')), expMin: Math.max(0, num('f_exp')),
+    flow: val('f_flow'), japanese: val('f_jp'), status: val('f_status'),
+    foreignOk: chk('f_foreign'), note: val('f_note'),
+  };
+  if (id) Object.assign(pjById(id), data);
+  else DB.projects.push({ id: uid('PJ'), createdAt: ymd(today()), ...data });
+  save(); closeModal(); render();
+  toast(id ? '案件を更新しました' : '案件を登録しました');
+}
+function deleteProject(id) {
+  const p = pjById(id);
+  if (!confirm('「' + p.title + '」と関連する商談を削除します。よろしいですか？')) return;
+  DB.projects = DB.projects.filter(x => x.id !== id);
+  DB.proposals = DB.proposals.filter(x => x.projectId !== id);
+  save(); closeModal(); render();
+  toast('案件を削除しました');
+}
+
+/* =========================================================
+   技術者：詳細 / 登録・編集
+   ========================================================= */
+function openEngineerDetail(id) {
+  const e = enById(id); if (!e) return;
+  const props = proposalsOfEn(id);
+  const top = offersFor(e, { minScore: 0 }).slice(0, 3);
+  const body = `
+    <div class="sec-t">プロフィール</div>
+    <dl class="dl">
+      <dt>フリガナ</dt><dd>${esc(e.kana || '—')}（${e.age}歳・${esc(e.nationality)}・日本語 ${esc(e.japanese)}）</dd>
+      <dt>所属</dt><dd>${esc(e.affiliation)}${e.company ? '：' + esc(e.company) : ''}</dd>
+      <dt>ロール</dt><dd>${esc((e.roles || []).join('・') || '—')}</dd>
+      <dt>経験年数</dt><dd>${e.expYears}年</dd>
+      <dt>希望単価</dt><dd>${man(e.desiredRate)}円/月 〜</dd>
+      <dt>稼働可能日</dt><dd>${jpDate(e.availableFrom)}</dd>
+      <dt>勤務希望</dt><dd>${esc(e.remotePref)}・${esc(e.location)}</dd>
+      <dt>ステータス</dt><dd>${badge(e.status)}</dd>
+      <dt>スキル</dt><dd>${chips(e.skills)}</dd>
+      <dt>備考</dt><dd>${nl2br(e.note || '—')}</dd>
+    </dl>
+    <div class="sec-t">マッチ上位の案件</div>
+    ${top.length ? top.map(({ project: p, m }) => `
+      <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+        ${scoreRing(m)}
+        <div style="flex:1"><div class="t-main">${esc(p.title)}</div>
+          <div class="t-sub">${esc(p.client)}・${rateRange(p)}・${jpDate(p.startDate)}〜</div></div>
+        <button class="btn sm ghost" onclick="closeModal();openMatch('en','${e.id}')">候補一覧</button>
+      </div>`).join('') : '<div class="t-sub">候補となる案件が見つかりません</div>'}
+    <div class="sec-t">この技術者の商談（${props.length}件）</div>
+    ${props.length ? props.map(pr => {
+    const p = pjById(pr.projectId);
+    return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">
+        <div style="flex:1"><span class="t-main">${esc(p ? p.title : '—')}</span>
+          <span class="t-sub"> ／ ${man(pr.rate)}円</span></div>
+        ${badge(pr.status)}
+        <button class="btn sm ghost" onclick="openProposalDetail('${pr.id}')">更新</button>
+      </div>`;
+  }).join('') : '<div class="t-sub">まだ提案がありません</div>'}`;
+  const foot = `
+    <button class="btn gray" onclick="deleteEngineer('${e.id}')">削除</button>
+    <div style="flex:1"></div>
+    <button class="btn ghost" onclick="openEngineerForm('${e.id}')">編集</button>
+    <button class="btn" onclick="closeModal();openMatch('en','${e.id}')">🎯 マッチングする</button>`;
+  openModal(esc(e.name), body, foot, true);
+}
+
+function openEngineerForm(id) {
+  const e = id ? enById(id) : null;
+  const body = `<div class="err" id="formErr"></div><div class="form-grid">
+    ${fld('氏名 <span style="color:var(--ng)">*</span>', inputF('g_name', e && e.name, 'text', '例）佐藤 拓也'))}
+    ${fld('フリガナ', inputF('g_kana', e && e.kana))}
+    ${fld('年齢', inputF('g_age', e ? e.age : 30, 'number'))}
+    ${fld('所属', selectF('g_affil', e && e.affiliation, ['自社', '協力会社']))}
+    ${fld('協力会社名', inputF('g_company', e && e.company, 'text', '協力会社の場合に入力'), true)}
+    ${fld('スキル（カンマ区切り） <span style="color:var(--ng)">*</span>', inputF('g_skills', e ? e.skills.join(', ') : '', 'text', 'Java, Spring, AWS, MySQL'), true)}
+    ${fld('ロール（カンマ区切り）', inputF('g_roles', e ? (e.roles || []).join(', ') : '', 'text', 'バックエンド, リーダー'), true)}
+    ${fld('経験年数', inputF('g_exp', e ? e.expYears : 5, 'number'))}
+    ${fld('希望単価（万円/月）', inputF('g_rate', e ? e.desiredRate : 65, 'number'))}
+    ${fld('稼働可能日', inputF('g_avail', e ? e.availableFrom : ymd(today()), 'date'))}
+    ${fld('勤務地', selectF('g_loc', e && e.location, AREAS))}
+    ${fld('勤務希望', selectF('g_remote', e && e.remotePref, REMOTE))}
+    ${fld('ステータス', selectF('g_status', e && e.status, EN_STATUS))}
+    ${fld('国籍', inputF('g_nat', e ? e.nationality : '日本'))}
+    ${fld('日本語レベル', selectF('g_jp', e && e.japanese, JP_LEVEL))}
+    ${fld('備考', areaF('g_note', e && e.note, '得意領域、面談時の印象、NG条件など'), true)}
+  </div>`;
+  const foot = `<button class="btn gray" onclick="closeModal()">キャンセル</button>
+    <button class="btn" onclick="saveEngineer('${id || ''}')">保存する</button>`;
+  openModal(e ? '技術者を編集' : '技術者を登録', body, foot, true);
+}
+
+function saveEngineer(id) {
+  const name = val('g_name');
+  if (!name) return showErr('氏名を入力してください');
+  const skills = splitSkills(val('g_skills'));
+  if (!skills.length) return showErr('スキルを1つ以上入力してください（カンマ区切り）');
+  const data = {
+    name, kana: val('g_kana'), age: num('g_age'), affiliation: val('g_affil'),
+    company: val('g_company'), skills, roles: splitSkills(val('g_roles')),
+    expYears: Math.max(0, num('g_exp')), desiredRate: Math.max(0, num('g_rate')),
+    availableFrom: val('g_avail') || ymd(today()), location: val('g_loc'),
+    remotePref: val('g_remote'), status: val('g_status'),
+    nationality: val('g_nat') || '日本', japanese: val('g_jp'), note: val('g_note'),
+  };
+  if (id) Object.assign(enById(id), data);
+  else DB.engineers.push({ id: uid('EN'), createdAt: ymd(today()), ...data });
+  save(); closeModal(); render();
+  toast(id ? '技術者情報を更新しました' : '技術者を登録しました');
+}
+function deleteEngineer(id) {
+  const e = enById(id);
+  if (!confirm('「' + e.name + '」と関連する商談を削除します。よろしいですか？')) return;
+  DB.engineers = DB.engineers.filter(x => x.id !== id);
+  DB.proposals = DB.proposals.filter(x => x.engineerId !== id);
+  save(); closeModal(); render();
+  toast('技術者を削除しました');
+}
+
+/* =========================================================
+   商談：提案 / ステータス更新
+   ========================================================= */
+function openProposalForm(pjId, enId) {
+  const p = pjById(pjId), e = enById(enId);
+  if (!p || !e) return;
+  const m = matchScore(p, e);
+  const defaultRate = Math.min(Math.max(e.desiredRate, p.rateMin), p.rateMax) || e.desiredRate;
+  const body = `<div class="err" id="formErr"></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
+      ${scoreRing(m)}
+      <div><div class="t-main">${esc(e.name)} → ${esc(p.title)}</div>
+        <div class="t-sub">${esc(p.client)}／予算 ${rateRange(p)}・希望 ${man(e.desiredRate)}</div></div>
+    </div>
+    ${m.ng.length ? '<div class="reasons" style="margin-bottom:12px">' + m.ng.map(n => '<div class="reason bad"><span class="ic">🚫</span><span>' + esc(n) + '</span></div>').join('') + '</div>' : ''}
+    ${reasonList(m)}
+    <div class="sec-t">提案内容</div>
+    <div class="form-grid">
+      ${fld('提案単価（万円/月）', inputF('r_rate', defaultRate, 'number'))}
+      ${fld('ステータス', selectF('r_status', '提案中', PROPOSAL_STATUS))}
+      ${fld('メモ', areaF('r_memo', '', '面談日程、クライアントの反応など'), true)}
+    </div>`;
+  const foot = `<button class="btn gray" onclick="closeModal()">キャンセル</button>
+    <button class="btn" onclick="saveProposal('${pjId}','${enId}')">提案を登録</button>`;
+  openModal('提案を登録', body, foot, true);
+}
+
+function saveProposal(pjId, enId) {
+  if (findProposal(pjId, enId)) return showErr('この組み合わせはすでに提案済みです');
+  const pr = {
+    id: uid('PR'), projectId: pjId, engineerId: enId,
+    rate: num('r_rate'), status: val('r_status'), memo: val('r_memo'),
+    createdAt: ymd(today()), updatedAt: ymd(today()),
+  };
+  DB.proposals.push(pr);
+  applyWonSideEffects(pr);
+  save(); closeModal(); render();
+  toast('提案を登録しました');
+}
+
+function openProposalDetail(id) {
+  const pr = DB.proposals.find(x => x.id === id); if (!pr) return;
+  const p = pjById(pr.projectId), e = enById(pr.engineerId);
+  const m = (p && e) ? matchScore(p, e) : null;
+  const body = `<div class="err" id="formErr"></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:6px">
+      ${m ? scoreRing(m) : ''}
+      <div><div class="t-main">${esc(e ? e.name : '—')} → ${esc(p ? p.title : '—')}</div>
+        <div class="t-sub">${esc(p ? p.client : '')}${p ? '／予算 ' + rateRange(p) : ''}・提案日 ${jpDate(pr.createdAt)}</div></div>
+    </div>
+    ${m ? reasonList(m, 3) : ''}
+    <div class="sec-t">商談ステータス</div>
+    <div class="form-grid">
+      ${fld('ステータス', selectF('r_status', pr.status, PROPOSAL_STATUS))}
+      ${fld('提案単価（万円/月）', inputF('r_rate', pr.rate, 'number'))}
+      ${fld('メモ', areaF('r_memo', pr.memo, '面談日程、クライアントの反応など'), true)}
+    </div>
+    <div class="hint">「成約」にすると、技術者のステータスを自動で「稼働中」に更新します。</div>`;
+  const foot = `<button class="btn gray" onclick="deleteProposal('${pr.id}')">削除</button>
+    <div style="flex:1"></div>
+    <button class="btn gray" onclick="closeModal()">キャンセル</button>
+    <button class="btn" onclick="updateProposal('${pr.id}')">更新する</button>`;
+  openModal('商談の詳細', body, foot, true);
+}
+
+function updateProposal(id) {
+  const pr = DB.proposals.find(x => x.id === id); if (!pr) return;
+  pr.status = val('r_status');
+  pr.rate = num('r_rate');
+  pr.memo = val('r_memo');
+  pr.updatedAt = ymd(today());
+  applyWonSideEffects(pr);
+  save(); closeModal(); render();
+  toast('商談を更新しました');
+}
+function deleteProposal(id) {
+  if (!confirm('この商談を削除します。よろしいですか？')) return;
+  DB.proposals = DB.proposals.filter(x => x.id !== id);
+  save(); closeModal(); render();
+  toast('商談を削除しました');
+}
+
+/** 成約時に技術者・案件のステータスを追従させる */
+function applyWonSideEffects(pr) {
+  if (pr.status !== '成約') return;
+  const e = enById(pr.engineerId), p = pjById(pr.projectId);
+  if (e) e.status = '稼働中';
+  if (p) {
+    const won = proposalsOfPj(p.id).filter(x => x.status === '成約').length;
+    p.status = won >= p.positions ? '充足' : '選考中';
+  }
+}
+
+/* =========================================================
+   起動
+   ========================================================= */
+load();
+render();
+</script>
+</body>
+</html>
